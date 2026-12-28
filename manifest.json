@@ -1,0 +1,10 @@
+{
+  "name": "DocDreidel",
+  "short_name": "DocDreidel",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16110d",
+  "theme_color": "#16110d"
+}
