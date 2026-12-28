@@ -1,0 +1,5596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+ <meta name="theme-color" content="#16110d" />
+ <link rel="manifest" href="./manifest.json" />
+ <title>DocDreidel v1.4.33</title>
+ <style>
+ :root {
+ --bg-walnut: #1c120c;
+ --bg-panel: #141916;
+ --bg-panel-2: #1c2420;
+ --brass: #d4af37;
+ --brass-dim: #8c6d23;
+ --brass-bright: #f7dc7a;
+ --ivory: #f3ead8;
+ --crimson: #d94343;
+ --emerald: #1f5c3a;
+ --oil-gold: #f5b942;
+ --font-serif: Georgia, "Times New Roman", serif;
+ --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+ --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+ }
+
+ * {
+ box-sizing: border-box;
+ -webkit-tap-highlight-color: transparent;
+ user-select: none;
+ -webkit-user-select: none;
+ }
+
+ html, body {
+ margin: 0;
+ padding: 0;
+ width: 100%;
+ height: 100%;
+ height: 100dvh;
+ overflow: hidden;
+ background: var(--bg-walnut);
+ color: var(--ivory);
+ font-family: var(--font-sans);
+ }
+
+ /* Fix iOS Home Screen web-app bug where 100dvh leaves a ~100px dead zone at the bottom */
+ @media (display-mode: standalone) {
+ html, body {
+ height: 100vh;
+ height: 100%;
+ }
+ }
+
+ html.ios-standalone,
+ html.ios-standalone body {
+ height: 100vh !important;
+ min-height: 100% !important;
+ }
+
+ html.ios-standalone .app-shell {
+ position: fixed;
+ top: 0;
+ bottom: 0;
+ left: 0;
+ right: 0;
+ height: auto;
+ }
+
+ html.ios-standalone .top-hud {
+ padding-top: calc(env(safe-area-inset-top, 0px) + 2px);
+ }
+
+ html.ios-standalone .bottom-dock {
+ padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) * 0.55));
+ }
+
+ .app-shell {
+ display: flex;
+ flex-direction: column;
+ width: 100%;
+ height: 100%;
+ max-width: 540px;
+ margin: 0 auto;
+ background: linear-gradient(180deg, #16110d 0%, #101613 100%);
+ position: relative;
+ box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
+ }
+
+ /* TOP HUD */
+ .top-hud {
+ padding: calc(env(safe-area-inset-top, 0px) + 5px) 8px 5px 8px;
+ background: linear-gradient(180deg, #1b140e 0%, #121714 100%);
+ border-bottom: 1px solid rgba(212, 175, 55, 0.28);
+ flex-shrink: 0;
+ z-index: 10;
+ }
+
+ .top-meta-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+ margin-bottom: 4px;
+ }
+
+ .brand-title {
+ font-family: var(--font-serif);
+ font-weight: 700;
+ font-size: 13px;
+ letter-spacing: 0.08em;
+ color: var(--brass-bright);
+ text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+ white-space: nowrap;
+ }
+
+ .top-tip {
+ font-size: 9.5px;
+ color: rgba(243, 234, 216, 0.65);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ }
+
+ .hud-btns {
+ display: flex;
+ gap: 4px;
+ flex-shrink: 0;
+ }
+
+ .mini-btn {
+ background: #232b26;
+ color: var(--ivory);
+ border: 1px solid rgba(212, 175, 55, 0.35);
+ border-radius: 5px;
+ font-size: 9.5px;
+ font-family: var(--font-mono);
+ font-weight: 700;
+ padding: 3px 6px;
+ cursor: pointer;
+ }
+
+ .mini-btn.err-active {
+ background: #6b1d1d;
+ border-color: #ff6b6b;
+ color: #fff;
+ }
+
+ .stats-row {
+ display: grid;
+ grid-template-columns: 0.85fr 1fr 1fr 0.85fr;
+ gap: 4px;
+ margin-bottom: 5px;
+ }
+
+ .stat-pill {
+ background: rgba(10, 14, 12, 0.72);
+ border: 1px solid rgba(212, 175, 55, 0.22);
+ border-radius: 6px;
+ padding: 3px 6px;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ min-width: 0;
+ }
+
+ .stat-label {
+ font-size: 8px;
+ letter-spacing: 0.08em;
+ color: rgba(243, 234, 216, 0.58);
+ font-weight: 700;
+ }
+
+ .stat-val {
+ font-family: var(--font-mono);
+ font-size: 12px;
+ font-weight: 800;
+ color: var(--ivory);
+ line-height: 1.15;
+ }
+
+ .stat-val.gold { color: var(--brass-bright); }
+ .stat-val.pot { color: #7ee09b; }
+ .stat-val.mult { color: #7ec8ff; }
+
+ .donut-badge {
+ border-color: rgba(217, 67, 67, 0.38);
+ }
+
+ .donut-badge.warn {
+ background: rgba(120, 24, 24, 0.65);
+ border-color: #ff6b6b;
+ animation: badgePulse 0.75s ease-in-out infinite;
+ }
+
+ @keyframes badgePulse {
+ 0%, 100% { transform: scale(1); }
+ 50% { transform: scale(1.04); }
+ }
+
+ /* MENORAH BAR */
+ .menorah-row {
+ display: flex;
+ align-items: flex-end;
+ justify-content: space-between;
+ gap: 3px;
+ padding: 4px 4px 3px 4px;
+ background: rgba(8, 11, 9, 0.55);
+ border: 1px solid rgba(212, 175, 55, 0.18);
+ border-radius: 7px;
+ margin-bottom: 5px;
+ height: 64px;
+ overflow: visible;
+ }
+
+ .candle-slot {
+ flex: 1;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: flex-end;
+ height: 100%;
+ min-width: 0;
+ overflow: visible;
+ cursor: pointer;
+ position: relative;
+ padding: 2px 1px;
+ }
+
+ .candle-slot.shamash {
+ flex: 1.15;
+ cursor: default;
+ }
+
+ .candle-flame {
+ width: 10px;
+ height: 13px;
+ flex-shrink: 0;
+ border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+ background: radial-gradient(circle at 50% 70%, #fffbe0 0%, #ffd24d 45%, #ff6b1a 88%, rgba(255, 80, 0, 0) 100%);
+ box-shadow: 0 0 8px rgba(255, 196, 61, 0.85);
+ margin-bottom: 1px;
+ opacity: 0;
+ visibility: hidden;
+ transform-origin: bottom center;
+ transition: transform 0.15s ease;
+ }
+
+ .candle-slot.lit .candle-flame,
+ .candle-slot.shamash .candle-flame {
+ opacity: 1 !important;
+ visibility: visible !important;
+ animation: flameFlicker 0.35s ease-in-out infinite alternate;
+ }
+
+ .candle-slot.gust-shake .candle-flame {
+ animation: gustShake 0.12s linear 4 !important;
+ }
+
+ .menorah-row.burning-bright .candle-slot.lit .candle-flame,
+ .menorah-row.burning-bright .candle-slot.shamash .candle-flame {
+ opacity: 1 !important;
+ visibility: visible !important;
+ width: 15px;
+ height: 20px;
+ animation: rainbowFlame 0.32s linear infinite !important;
+ box-shadow: 0 0 14px rgba(255, 255, 255, 0.95);
+ }
+
+ @keyframes flameFlicker {
+ 0% { transform: scaleY(0.94) scaleX(1.03) rotate(-2deg); }
+ 100% { transform: scaleY(1.08) scaleX(0.95) rotate(2deg); }
+ }
+
+ @keyframes gustShake {
+ 0% { transform: translateX(-3px) rotate(-18deg) scaleY(0.75); }
+ 50% { transform: translateX(3px) rotate(18deg) scaleY(0.7); }
+ 100% { transform: translateX(-2px) rotate(-12deg) scaleY(0.8); }
+ }
+
+ @keyframes rainbowFlame {
+ 0% { background: radial-gradient(circle at 50% 70%, #fff 0%, #ff3b3b 50%, #ff9500 100%); transform: scaleY(1.18) rotate(-4deg); }
+ 25% { background: radial-gradient(circle at 50% 70%, #fff 0%, #ffe600 50%, #00e676 100%); transform: scaleY(1.28) rotate(3deg); }
+ 50% { background: radial-gradient(circle at 50% 70%, #fff 0%, #00e5ff 50%, #2979ff 100%); transform: scaleY(1.16) rotate(-3deg); }
+ 75% { background: radial-gradient(circle at 50% 70%, #fff 0%, #d500f9 50%, #ff1744 100%); transform: scaleY(1.3) rotate(4deg); }
+ 100% { background: radial-gradient(circle at 50% 70%, #fff 0%, #ff3b3b 50%, #ff9500 100%); transform: scaleY(1.18) rotate(-4deg); }
+ }
+
+ /* Fixed-height candle tube animated strictly via CSS transform: scaleY() */
+ .candle-tube {
+ width: 12px;
+ height: 22px;
+ flex-shrink: 0;
+ background: rgba(255, 255, 255, 0.08);
+ border: 1px solid rgba(212, 175, 55, 0.35);
+ border-radius: 3px 3px 1px 1px;
+ overflow: hidden;
+ position: relative;
+ display: flex;
+ align-items: flex-end;
+ }
+
+ .candle-slot.shamash .candle-tube {
+ height: 30px;
+ width: 14px;
+ border-color: var(--brass-bright);
+ box-shadow: 0 2px 0 #8c6d23, 0 3px 6px rgba(0, 0, 0, 0.55);
+ }
+
+ .candle-fill {
+ width: 100%;
+ height: 100%;
+ display: block;
+ background: linear-gradient(180deg, #fff3c4 0%, #f5b942 45%, #c77d14 100%);
+ transform-origin: bottom center;
+ transform: scaleY(0);
+ will-change: transform;
+ }
+
+ .candle-slot.shamash .candle-fill {
+ background: linear-gradient(180deg, #ffffff 0%, #f7dc7a 50%, #d4af37 100%);
+ transform: scaleY(1);
+ }
+
+ /* Warm-to-crimson burn-rate color coding for Candles 1-8 */
+ .candle-slot.burn-tier-1 .candle-fill {
+ background: linear-gradient(180deg, #fff6cf 0%, #f5c84c 48%, #c98e1e 100%);
+ }
+
+ .candle-slot.burn-tier-2 .candle-fill {
+ background: linear-gradient(180deg, #ffe2a8 0%, #e68c2e 50%, #a84d12 100%);
+ }
+
+ .candle-slot.burn-tier-3 .candle-fill {
+ background: linear-gradient(180deg, #ffc2a1 0%, #d95232 50%, #871f18 100%);
+ }
+
+ .candle-slot.low-oil .candle-fill {
+ background: linear-gradient(180deg, #ffb3b3 0%, #e04646 100%);
+ }
+
+ .candle-cost {
+ flex-shrink: 0;
+ font-family: var(--font-mono);
+ font-size: 7.5px;
+ font-weight: 700;
+ color: rgba(243, 234, 216, 0.45);
+ background: transparent;
+ padding: 1px 2px;
+ margin-top: 2px;
+ line-height: 1.1;
+ white-space: nowrap;
+ }
+
+ .candle-slot.lit .candle-cost,
+ .candle-slot.shamash .candle-cost {
+ color: var(--brass-bright);
+ }
+
+ /* Tactile brass "Ready to Light" cue for affordable unlit candles */
+ .candle-slot.can-light {
+ background: rgba(212, 175, 55, 0.14);
+ border-radius: 5px;
+ }
+
+ .candle-slot.can-light .candle-tube {
+ border-color: var(--brass-bright);
+ box-shadow: 0 0 8px rgba(247, 220, 122, 0.6);
+ animation: canLightPulse 1.3s ease-in-out infinite;
+ }
+
+ .candle-slot.can-light .candle-cost {
+ background: var(--brass);
+ color: #121714;
+ font-weight: 800;
+ padding: 1px 3px;
+ border-radius: 3px;
+ line-height: 1.1;
+ }
+
+ @keyframes canLightPulse {
+ 0%, 100% { box-shadow: 0 0 4px rgba(247, 220, 122, 0.35); }
+ 50% { box-shadow: 0 0 11px rgba(247, 220, 122, 0.85); }
+ }
+
+ /* 4-SLOT HEBREW COMBO TRAY */
+ .combo-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+ }
+
+ .combo-label {
+ font-size: 8.5px;
+ font-weight: 700;
+ letter-spacing: 0.06em;
+ color: rgba(243, 234, 216, 0.65);
+ white-space: nowrap;
+ }
+
+ .combo-slots {
+ display: flex;
+ gap: 4px;
+ flex: 1;
+ justify-content: center;
+ }
+
+ .combo-slot {
+ width: 28px;
+ height: 22px;
+ border-radius: 4px;
+ background: rgba(8, 12, 10, 0.8);
+ border: 1px solid rgba(212, 175, 55, 0.28);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ font-family: var(--font-serif);
+ font-size: 14px;
+ font-weight: 700;
+ color: var(--brass-bright);
+ }
+
+ .combo-slot.filled {
+ border-color: var(--brass-bright);
+ background: rgba(212, 175, 55, 0.14);
+ }
+
+ .combo-hint {
+ font-family: var(--font-mono);
+ font-size: 8.5px;
+ color: rgba(243, 234, 216, 0.55);
+ white-space: nowrap;
+ }
+
+ /* MAIN TABLE CANVAS WRAPPER */
+ .table-wrap {
+ flex: 1;
+ position: relative;
+ min-height: 180px;
+ background: #1a110b;
+ padding: 6px;
+ display: flex;
+ overflow: hidden;
+ }
+
+ .walnut-frame {
+ position: relative;
+ flex: 1;
+ border-radius: 12px;
+ border: 5px solid #3c2415;
+ box-shadow:
+ inset 0 0 0 2px #6b4328,
+ inset 0 0 18px rgba(0, 0, 0, 0.85),
+ 0 4px 16px rgba(0, 0, 0, 0.7);
+ overflow: hidden;
+ background: #143d27;
+ }
+
+ .rivet {
+ position: absolute;
+ width: 7px;
+ height: 7px;
+ border-radius: 50%;
+ background: radial-gradient(circle at 35% 35%, #fff2b2 0%, #c89d2c 55%, #5c4210 100%);
+ z-index: 6;
+ pointer-events: none;
+ }
+ .rivet.tl { top: 3px; left: 3px; }
+ .rivet.tr { top: 3px; right: 3px; }
+ .rivet.bl { bottom: 3px; left: 3px; }
+ .rivet.br { bottom: 3px; right: 3px; }
+
+ #gameCanvas {
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ display: block;
+ touch-action: none;
+ }
+
+ /* Reclaim ~35px of table height when mobile browser toolbars are visible */
+ @media (max-height: 700px) {
+ .top-hud { padding: calc(env(safe-area-inset-top, 0px) + 3px) 8px 3px 8px; }
+ .stats-row { margin-bottom: 3px; }
+ .menorah-row { height: 54px; margin-bottom: 3px; padding: 3px 4px 2px 4px; }
+ .candle-tube { height: 18px; }
+ .candle-slot.shamash .candle-tube { height: 24px; }
+ .table-wrap { min-height: 140px; padding: 4px; }
+ .bottom-dock { padding: 4px 8px calc(env(safe-area-inset-bottom, 0px) + 4px) 8px; gap: 4px; }
+ .oil-chart { height: 30px; }
+ .trade-btn { padding: 6px 8px; min-height: 32px; }
+ }
+
+ /* NON-BLOCKING TOASTS & BANNERS */
+ .diagnosis-toast {
+ position: absolute;
+ top: 10px;
+ left: 10px;
+ right: 10px;
+ background: rgba(16, 20, 18, 0.94);
+ border: 2px solid var(--brass);
+ border-radius: 10px;
+ padding: 8px 10px;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ z-index: 15;
+ pointer-events: none;
+ box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+ transition: opacity 0.35s ease, transform 0.35s ease;
+ }
+
+ .diagnosis-toast.hidden {
+ opacity: 0;
+ transform: translateY(-10px);
+ }
+
+ .pixel-canvas {
+ image-rendering: pixelated;
+ image-rendering: crisp-edges;
+ flex-shrink: 0;
+ border-radius: 6px;
+ background: rgba(0, 0, 0, 0.35);
+ border: 1px solid rgba(212, 175, 55, 0.35);
+ }
+
+ .diag-text h4 {
+ margin: 0 0 2px 0;
+ font-family: var(--font-mono);
+ font-size: 10px;
+ letter-spacing: 0.06em;
+ color: var(--brass-bright);
+ }
+
+ .diag-text p {
+ margin: 0 0 3px 0;
+ font-family: var(--font-serif);
+ font-size: 12px;
+ line-height: 1.25;
+ color: var(--ivory);
+ }
+
+ .diag-record {
+ font-family: var(--font-mono);
+ font-size: 9px;
+ color: #8ee3a6;
+ }
+
+ .rabbi-toast {
+ position: absolute;
+ bottom: 10px;
+ left: 10px;
+ right: 10px;
+ background: rgba(26, 14, 14, 0.94);
+ border: 2px solid #e05252;
+ border-radius: 10px;
+ padding: 7px 10px;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ z-index: 16;
+ pointer-events: none;
+ box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+ opacity: 0;
+ transform: translateY(12px);
+ transition: opacity 0.22s ease, transform 0.22s ease;
+ }
+
+ .rabbi-toast.show {
+ opacity: 1;
+ transform: translateY(0);
+ }
+
+ .rabbi-toast-msg {
+ font-family: var(--font-serif);
+ font-size: 14px;
+ font-weight: 700;
+ color: #fff3d6;
+ }
+
+ .rabbi-toast-sub {
+ font-family: var(--font-mono);
+ font-size: 9.5px;
+ color: #ff9c9c;
+ margin-top: 2px;
+ }
+
+ .event-banner {
+ position: absolute;
+ top: 44%;
+ left: 50%;
+ transform: translate(-50%, -50%) scale(0.85);
+ max-width: calc(100% - 20px);
+ background: rgba(15, 18, 16, 0.92);
+ border: 2px solid var(--brass-bright);
+ border-radius: 8px;
+ padding: 6px 14px;
+ font-family: var(--font-mono);
+ font-size: 13.5px;
+ font-weight: 900;
+ letter-spacing: 0.06em;
+ line-height: 1.25;
+ color: var(--brass-bright);
+ text-align: center;
+ white-space: normal;
+ z-index: 18;
+ pointer-events: none;
+ opacity: 0;
+ transition: opacity 0.2s ease, transform 0.2s ease;
+ text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+ }
+
+ .event-banner.show {
+ opacity: 1;
+ transform: translate(-50%, -50%) scale(1);
+ }
+
+ .event-banner.rainbow {
+ border-color: #fff;
+ background: linear-gradient(90deg, #b81d24, #d48806, #1b7a3d, #1864ab, #7b2cbf);
+ color: #fff;
+ font-size: 15px;
+ box-shadow: 0 0 22px rgba(255, 255, 255, 0.7);
+ }
+
+ .event-banner.danger {
+ border-color: #ff5c5c;
+ background: rgba(105, 16, 16, 0.94);
+ color: #ffdede;
+ }
+
+ /* ACHIEVEMENT TOAST & MODAL LIST */
+ .ach-toast {
+ position: absolute;
+ top: 10px;
+ left: 50%;
+ transform: translate(-50%, -14px);
+ width: calc(100% - 24px);
+ max-width: 340px;
+ background: rgba(16, 24, 19, 0.96);
+ border: 2px solid var(--brass-bright);
+ border-radius: 10px;
+ padding: 7px 11px;
+ display: flex;
+ align-items: center;
+ gap: 9px;
+ z-index: 22;
+ pointer-events: none;
+ box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8);
+ opacity: 0;
+ transition: opacity 0.25s ease, transform 0.25s ease;
+ }
+
+ .ach-toast.show {
+ opacity: 1;
+ transform: translate(-50%, 0);
+ }
+
+ .ach-toast-icon {
+ font-size: 18px;
+ line-height: 1;
+ flex-shrink: 0;
+ }
+
+ .ach-toast-kicker {
+ font-family: var(--font-mono);
+ font-size: 8.5px;
+ font-weight: 800;
+ letter-spacing: 0.08em;
+ color: #5ee389;
+ }
+
+ .ach-toast-title {
+ font-family: var(--font-serif);
+ font-size: 13px;
+ font-weight: 700;
+ color: var(--brass-bright);
+ }
+
+ .ach-toast-desc {
+ font-family: var(--font-mono);
+ font-size: 9px;
+ color: rgba(243, 234, 216, 0.78);
+ }
+
+ .ach-list {
+ width: 100%;
+ max-height: 220px;
+ overflow-y: auto;
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ text-align: left;
+ padding-right: 2px;
+ }
+
+ .ach-menorah-canvas {
+ width: 100%;
+ max-width: 288px;
+ height: auto;
+ aspect-ratio: 3 / 1;
+ display: block;
+ }
+
+ .ach-item {
+ background: rgba(8, 12, 10, 0.72);
+ border: 1px solid rgba(255, 255, 255, 0.12);
+ border-radius: 8px;
+ padding: 7px 9px;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ opacity: 0.56;
+ }
+
+ .ach-item.unlocked {
+ opacity: 1;
+ border-color: rgba(247, 220, 122, 0.55);
+ background: rgba(24, 38, 29, 0.85);
+ }
+
+ .ach-name {
+ font-family: var(--font-serif);
+ font-size: 12px;
+ font-weight: 700;
+ color: var(--brass-bright);
+ }
+
+ .ach-desc {
+ font-family: var(--font-mono);
+ font-size: 9px;
+ color: rgba(243, 234, 216, 0.72);
+ margin-top: 1px;
+ }
+
+ .ach-badge {
+ font-family: var(--font-mono);
+ font-size: 8.5px;
+ font-weight: 800;
+ padding: 2px 5px;
+ border-radius: 4px;
+ background: rgba(255, 255, 255, 0.08);
+ color: rgba(243, 234, 216, 0.55);
+ flex-shrink: 0;
+ }
+
+ .ach-item.unlocked .ach-badge {
+ background: rgba(94, 227, 137, 0.22);
+ color: #5ee389;
+ }
+
+ /* BOTTOM CONTROLS */
+ .bottom-dock {
+ flex-shrink: 0;
+ background: #121714;
+ border-top: 1px solid rgba(212, 175, 55, 0.28);
+ padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px) 8px;
+ display: flex;
+ flex-direction: column;
+ gap: 6px;
+ z-index: 10;
+ }
+
+ .dreidel-bar {
+ display: grid;
+ grid-template-columns: repeat(4, 1fr);
+ gap: 5px;
+ }
+
+ .dreidel-btn {
+ position: relative;
+ background: #1b231e;
+ border: 1.5px solid rgba(212, 175, 55, 0.25);
+ border-radius: 8px;
+ padding: 5px 4px;
+ color: var(--ivory);
+ cursor: pointer;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: 1px;
+ overflow: hidden;
+ transition: transform 0.08s ease, border-color 0.15s ease;
+ }
+
+ .dreidel-btn:active {
+ transform: scale(0.96);
+ }
+
+ .dreidel-btn.active {
+ border-color: var(--brass-bright);
+ background: #243129;
+ box-shadow: 0 0 10px rgba(212, 175, 55, 0.28);
+ }
+
+ .dreidel-btn.cant-afford {
+ opacity: 0.45;
+ }
+
+ .d-head {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 4px;
+ }
+
+ .d-icon {
+ width: 18px;
+ height: 18px;
+ flex-shrink: 0;
+ display: block;
+ }
+
+ .d-name {
+ font-size: 10.5px;
+ font-weight: 800;
+ letter-spacing: 0.02em;
+ }
+
+ .d-cost {
+ font-family: var(--font-mono);
+ font-size: 9.5px;
+ color: var(--brass-bright);
+ font-weight: 700;
+ }
+
+ .d-tag {
+ font-size: 8px;
+ color: rgba(243, 234, 216, 0.62);
+ }
+
+ .cd-bar {
+ position: absolute;
+ bottom: 0;
+ left: 0;
+ height: 2.5px;
+ width: 0%;
+ background: var(--brass-bright);
+ pointer-events: none;
+ }
+
+ /* $OIL PUMP & DUMP TERMINAL STRIP */
+ .market-strip {
+ background: rgba(8, 12, 10, 0.88);
+ border: 1px solid rgba(212, 175, 55, 0.28);
+ border-radius: 8px;
+ padding: 5px 8px;
+ display: flex;
+ flex-direction: column;
+ gap: 4px;
+ transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+ }
+
+ .market-strip.pulse-buy {
+ transform: scale(1.015);
+ border-color: #5ee389;
+ box-shadow: 0 0 14px rgba(94, 227, 137, 0.45);
+ }
+
+ .market-strip.pulse-sell {
+ transform: scale(1.015);
+ border-color: var(--brass-bright);
+ box-shadow: 0 0 14px rgba(247, 220, 122, 0.5);
+ }
+
+ .market-strip.pulse-dip {
+ transform: scale(1.015);
+ border-color: #ff6b6b;
+ box-shadow: 0 0 14px rgba(255, 107, 107, 0.45);
+ }
+
+ .market-row-1 {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px;
+ font-family: var(--font-mono);
+ font-size: 10.5px;
+ }
+
+ .market-ticker-group {
+ display: flex;
+ align-items: center;
+ gap: 5px;
+ }
+
+ .market-ticker {
+ font-weight: 800;
+ color: var(--oil-gold);
+ }
+
+ .market-delta {
+ font-family: var(--font-mono);
+ font-size: 9px;
+ font-weight: 800;
+ padding: 1px 4px;
+ border-radius: 4px;
+ background: rgba(255, 255, 255, 0.08);
+ color: var(--ivory);
+ }
+
+ .market-delta.up { background: rgba(45, 160, 90, 0.25); color: #7ee09b; }
+ .market-delta.down { background: rgba(217, 67, 67, 0.25); color: #ff8585; }
+
+ .market-shares {
+ color: var(--ivory);
+ font-size: 10px;
+ }
+
+ .market-pnl {
+ font-weight: 800;
+ font-size: 10.5px;
+ }
+
+ .market-pnl.up { color: #5ee389; }
+ .market-pnl.down { color: #ff6b6b; }
+ .market-pnl.flat { color: rgba(243, 234, 216, 0.6); }
+
+ .market-chart-block {
+ display: flex;
+ flex-direction: column;
+ gap: 2px;
+ }
+
+ .oil-chart {
+ width: 100%;
+ height: 38px;
+ display: block;
+ background: rgba(4, 8, 6, 0.85);
+ border: 1px solid rgba(212, 175, 55, 0.2);
+ border-radius: 5px;
+ cursor: pointer;
+ touch-action: manipulation;
+ }
+
+ .market-headline {
+ font-family: var(--font-mono);
+ font-size: 8.5px;
+ letter-spacing: 0.04em;
+ color: rgba(247, 220, 122, 0.82);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ }
+
+ .market-row-2 {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 6px;
+ }
+
+ .trade-btn {
+ border: 1px solid rgba(212, 175, 55, 0.35);
+ border-radius: 6px;
+ padding: 9px 8px;
+ min-height: 36px;
+ font-family: var(--font-mono);
+ font-size: 11px;
+ font-weight: 800;
+ cursor: pointer;
+ color: var(--ivory);
+ background: #1f2b24;
+ transition: transform 0.08s ease, box-shadow 0.16s ease, border-color 0.16s ease, opacity 0.14s ease;
+ }
+
+ .trade-btn.buy {
+ background: linear-gradient(180deg, #1b4d33 0%, #103221 100%);
+ border-color: #4db87a;
+ color: #e6fff0;
+ }
+
+ .trade-btn.buy.dip-ready {
+ background: linear-gradient(180deg, #115e63 0%, #0b3c40 100%);
+ border-color: #4ef2e0;
+ color: #e6fffe;
+ box-shadow: 0 0 12px rgba(78, 242, 224, 0.55);
+ }
+
+ .trade-btn.sell {
+ background: linear-gradient(180deg, #5c4314 0%, #3d2b0b 100%);
+ border-color: var(--brass);
+ }
+
+ .trade-btn.sell.profit {
+ background: linear-gradient(180deg, #1d6b3c 0%, #114526 100%);
+ border-color: #5ee389;
+ color: #eafff1;
+ box-shadow: 0 0 12px rgba(94, 227, 137, 0.55);
+ }
+
+ .trade-btn.disabled-btn {
+ opacity: 0.45;
+ }
+
+ .trade-btn:active {
+ transform: scale(0.97);
+ }
+
+ /* OVERLAYS */
+ .overlay {
+ position: absolute;
+ inset: 0;
+ background: rgba(8, 10, 9, 0.88);
+ display: none;
+ align-items: center;
+ justify-content: center;
+ padding: 16px;
+ z-index: 50;
+ }
+
+ .overlay.open {
+ display: flex;
+ }
+
+ .overlay.top-layer {
+ z-index: 60;
+ }
+
+ .modal-card {
+ width: 100%;
+ max-width: 360px;
+ background: #151b17;
+ border: 2px solid var(--brass);
+ border-radius: 14px;
+ padding: 16px;
+ text-align: center;
+ box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ gap: 10px;
+ }
+
+ .modal-title {
+ margin: 0;
+ font-family: var(--font-serif);
+ font-size: 22px;
+ color: var(--brass-bright);
+ letter-spacing: 0.05em;
+ }
+
+ .modal-sub {
+ margin: 0;
+ font-size: 12.5px;
+ color: rgba(243, 234, 216, 0.85);
+ line-height: 1.4;
+ }
+
+ .modal-stats {
+ width: 100%;
+ max-height: 320px;
+ overflow-y: auto;
+ background: rgba(8, 12, 10, 0.72);
+ border: 1px solid rgba(212, 175, 55, 0.25);
+ border-radius: 8px;
+ padding: 8px 10px;
+ font-family: var(--font-mono);
+ font-size: 10px;
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 5px 8px;
+ text-align: left;
+ }
+
+ .stat-line {
+ display: flex;
+ justify-content: space-between;
+ gap: 4px;
+ border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+ padding-bottom: 2px;
+ }
+
+ .stat-line.full {
+ grid-column: 1 / -1;
+ }
+
+ .stat-k { color: rgba(243, 234, 216, 0.65); }
+ .stat-v { color: var(--ivory); font-weight: 800; }
+ .new-badge {
+ color: #5ee389;
+ font-size: 8.5px;
+ margin-left: 3px;
+ font-weight: 900;
+ }
+
+ .modal-btn {
+ width: 100%;
+ padding: 10px 14px;
+ border-radius: 8px;
+ border: 1.5px solid var(--brass-bright);
+ background: linear-gradient(180deg, #b88c24 0%, #7d5b11 100%);
+ color: #fff;
+ font-family: var(--font-mono);
+ font-size: 13px;
+ font-weight: 800;
+ letter-spacing: 0.06em;
+ cursor: pointer;
+ }
+
+ .modal-sub-btns {
+ width: 100%;
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 6px;
+ }
+
+ .modal-btn.secondary {
+ background: #232b26;
+ border-color: rgba(212, 175, 55, 0.55);
+ color: var(--brass-bright);
+ font-size: 11px;
+ padding: 8px 10px;
+ }
+
+ .err-log-box {
+ width: 100%;
+ max-height: 220px;
+ overflow-y: auto;
+ background: #0a0d0b;
+ border: 1px solid rgba(255, 255, 255, 0.16);
+ border-radius: 6px;
+ padding: 8px;
+ text-align: left;
+ font-size: 10px;
+ color: #ffb3b3;
+ white-space: pre-wrap;
+ word-break: break-word;
+ }
+
+ .mono { font-family: var(--font-mono); }
+ </style>
+</head>
+<body>
+ <div class="app-shell">
+ <!-- TOP HUD -->
+ <header class="top-hud">
+ <div class="top-meta-row">
+ <span class="brand-title">DOCDREIDEL <span style="opacity:0.72;font-size:9.5px;">v1.4.33</span></span>
+ <span class="top-tip mono">Tap candle: Light / Top-up (20G)</span>
+ <div class="hud-btns">
+ <button id="achBtn" class="mini-btn" type="button">ACH 0/16</button>
+ <button id="muteBtn" class="mini-btn" type="button">SFX: ON</button>
+ <button id="errBtn" class="mini-btn" type="button">ERR</button>
+ </div>
+ </div>
+
+ <div class="stats-row">
+ <div id="donutBadge" class="stat-pill donut-badge">
+ <span class="stat-label">DONUTS</span>
+ <span id="donutVal" class="stat-val">0/3</span>
+ </div>
+ <div class="stat-pill">
+ <span class="stat-label">GELT</span>
+ <span id="geltVal" class="stat-val gold">60G</span>
+ </div>
+ <div class="stat-pill">
+ <span class="stat-label">POT</span>
+ <span id="potVal" class="stat-val pot">30G</span>
+ </div>
+ <div class="stat-pill">
+ <span class="stat-label">MULT</span>
+ <span id="multVal" class="stat-val mult">1.0x</span>
+ </div>
+ </div>
+
+ <!-- MENORAH -->
+ <div id="menorahRow" class="menorah-row" aria-label="Menorah Candles"></div>
+
+ <!-- 4-SLOT HEBREW COMBO TRAY -->
+ <div class="combo-row">
+ <span class="combo-label">COMBO</span>
+ <div id="comboSlots" class="combo-slots">
+ <div class="combo-slot"></div>
+ <div class="combo-slot"></div>
+ <div class="combo-slot"></div>
+ <div class="combo-slot"></div>
+ </div>
+ <span id="comboHint" class="combo-hint">4 UNIQUE = +250G</span>
+ </div>
+ </header>
+
+ <!-- MAIN TABLE -->
+ <main class="table-wrap">
+ <div class="walnut-frame">
+ <div class="rivet tl"></div>
+ <div class="rivet tr"></div>
+ <div class="rivet bl"></div>
+ <div class="rivet br"></div>
+
+ <canvas id="gameCanvas"></canvas>
+
+ <!-- NON-BLOCKING DOC DREIDEL DIAGNOSIS TOAST -->
+ <div id="diagnosisToast" class="diagnosis-toast">
+ <canvas id="docSpriteCanvas" class="pixel-canvas" width="72" height="72"></canvas>
+ <div class="diag-text">
+ <h4>DIAGNOSIS: ACUTE DREIDEL DEFICIENCY</h4>
+ <p>"You have an illness... that only dreidel can satisfy."</p>
+ <div id="diagRecord" class="diag-record">BEST: 0G | WINS: 0 / RUNS: 1</div>
+ </div>
+ </div>
+
+ <!-- NON-BLOCKING RABBI ALERT TOAST -->
+ <div id="rabbiToast" class="rabbi-toast">
+ <canvas id="rabbiAlertCanvas" class="pixel-canvas" width="48" height="48"></canvas>
+ <div>
+ <div id="rabbiToastMsg" class="rabbi-toast-msg">Uh oh! My sufganiyah!</div>
+ <div id="rabbiToastSub" class="rabbi-toast-sub">Sink it! Drains 20% Pot (min 15G) / 1.75s</div>
+ </div>
+ </div>
+
+ <!-- CENTER EVENT BANNER -->
+ <div id="eventBanner" class="event-banner"></div>
+
+ <!-- ACHIEVEMENT UNLOCK TOAST -->
+ <div id="achToast" class="ach-toast">
+ <div class="ach-toast-icon">&#127942;</div>
+ <div>
+ <div class="ach-toast-kicker">ACHIEVEMENT UNLOCKED</div>
+ <div id="achToastTitle" class="ach-toast-title">First Light</div>
+ <div id="achToastDesc" class="ach-toast-desc">Light all 8 candles and win a run.</div>
+ </div>
+ </div>
+ </div>
+ </main>
+
+ <!-- BOTTOM DOCK -->
+ <footer class="bottom-dock">
+ <div id="dreidelBar" class="dreidel-bar">
+ <button class="dreidel-btn active" data-type="plastic" type="button">
+ <span class="d-head">
+ <svg class="d-icon" viewBox="0 0 20 20" aria-hidden="true">
+ <rect x="8.6" y="1.4" width="2.8" height="3.8" rx="1" fill="#8ec2ff" stroke="#d4eaff" stroke-width="0.6"/>
+ <polygon points="10,4.5 16.2,6.4 10,8.2 3.8,6.4" fill="#7ab8ff" stroke="#cfe7ff" stroke-width="0.7" stroke-linejoin="round"/>
+ <polygon points="3.8,6.4 10,8.2 10,13.6 4.4,11.8" fill="#3a80d4" stroke="#8ec2ff" stroke-width="0.7" stroke-linejoin="round"/>
+ <polygon points="10,8.2 16.2,6.4 15.6,11.8 10,13.6" fill="#1b4d8c" stroke="#8ec2ff" stroke-width="0.7" stroke-linejoin="round"/>
+ <polygon points="4.4,11.8 10,13.6 15.6,11.8 10,18.4" fill="#153c6e" stroke="#8ec2ff" stroke-width="0.7" stroke-linejoin="round"/>
+ <line x1="5.6" y1="7.7" x2="5.9" y2="11.4" stroke="#ffffff" stroke-width="0.9" opacity="0.6"/>
+ </svg>
+ <span class="d-name">Plastic</span>
+ </span>
+ <span class="d-cost">FREE</span>
+ <span class="d-tag">5s · Light</span>
+ <div class="cd-bar"></div>
+ </button>
+ <button class="dreidel-btn" data-type="brass" type="button">
+ <span class="d-head">
+ <svg class="d-icon" viewBox="0 0 20 20" aria-hidden="true">
+ <rect x="8.4" y="1.3" width="3.2" height="3.9" rx="1" fill="#fff0b3" stroke="#b8841e" stroke-width="0.6"/>
+ <polygon points="10,4.5 16.4,6.4 10,8.3 3.6,6.4" fill="#fce48b" stroke="#fff5cc" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="3.6,6.4 10,8.3 10,13.7 4.2,11.9" fill="#d9a42c" stroke="#fff0b3" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="10,8.3 16.4,6.4 15.8,11.9 10,13.7" fill="#8f6414" stroke="#fff0b3" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="4.2,11.9 10,13.7 15.8,11.9 10,18.5" fill="#634309" stroke="#f7dc7a" stroke-width="0.75" stroke-linejoin="round"/>
+ <line x1="10" y1="8.3" x2="10" y2="13.7" stroke="#fff5cc" stroke-width="0.9" opacity="0.8"/>
+ </svg>
+ <span class="d-name">Brass</span>
+ </span>
+ <span class="d-cost">35G</span>
+ <span class="d-tag">8.5s · Brawler</span>
+ <div class="cd-bar"></div>
+ </button>
+ <button class="dreidel-btn" data-type="glass" type="button">
+ <span class="d-head">
+ <svg class="d-icon" viewBox="0 0 20 20" aria-hidden="true">
+ <rect x="8.7" y="1.5" width="2.6" height="3.6" rx="1" fill="rgba(235,252,255,0.88)" stroke="#ffffff" stroke-width="0.6"/>
+ <polygon points="10,4.5 16.2,6.4 10,8.2 3.8,6.4" fill="rgba(235,252,255,0.72)" stroke="#ffffff" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="3.8,6.4 10,8.2 10,13.6 4.4,11.8" fill="rgba(165,234,255,0.52)" stroke="#ffffff" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="10,8.2 16.2,6.4 15.6,11.8 10,13.6" fill="rgba(95,186,218,0.46)" stroke="#eefbff" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="4.4,11.8 10,13.6 15.6,11.8 10,18.4" fill="rgba(120,210,238,0.58)" stroke="#ffffff" stroke-width="0.75" stroke-linejoin="round"/>
+ <line x1="5.4" y1="11.5" x2="13.8" y2="6.9" stroke="#ffffff" stroke-width="1" opacity="0.85"/>
+ </svg>
+ <span class="d-name">Glass</span>
+ </span>
+ <span class="d-cost">30G</span>
+ <span class="d-tag">9s · 1→2→4</span>
+ <div class="cd-bar"></div>
+ </button>
+ <button class="dreidel-btn" data-type="oil" type="button">
+ <span class="d-head">
+ <svg class="d-icon" viewBox="0 0 20 20" aria-hidden="true">
+ <rect x="8.5" y="1.4" width="3" height="3.8" rx="1" fill="#ffd659" stroke="#8c6018" stroke-width="0.6"/>
+ <polygon points="10,4.5 16.2,6.4 10,8.2 3.8,6.4" fill="#b38234" stroke="#f5b942" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="3.8,6.4 10,8.2 10,13.6 4.4,11.8" fill="#7a531d" stroke="#d9a94e" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="10,8.2 16.2,6.4 15.6,11.8 10,13.6" fill="#472d0c" stroke="#d9a94e" stroke-width="0.75" stroke-linejoin="round"/>
+ <polygon points="4.4,11.8 10,13.6 15.6,11.8 10,18.4" fill="#3b2408" stroke="#f5b942" stroke-width="0.75" stroke-linejoin="round"/>
+ <path d="M6.8 6.8 C6.8 9.2 5.6 10.2 5.6 11.7 C5.6 12.8 6.4 13.5 7.2 13.5 C8.0 13.5 8.5 12.7 8.1 11.6 C7.7 10.6 7.5 9.2 7.5 6.8 Z" fill="#ffd659"/>
+ </svg>
+ <span class="d-name">Oil-Soak</span>
+ </span>
+ <span class="d-cost">25G</span>
+ <span class="d-tag">8s · $OIL+</span>
+ <div class="cd-bar"></div>
+ </button>
+ </div>
+
+ <!-- $OIL PUMP & DUMP TERMINAL STRIP -->
+ <div id="marketStrip" class="market-strip">
+ <div class="market-row-1">
+ <div class="market-ticker-group">
+ <span id="oilPriceEl" class="market-ticker">$OIL 12.0G •</span>
+ <span id="oilDeltaEl" class="market-delta">0.0%</span>
+ </div>
+ <span id="oilSharesEl" class="market-shares">SHARES: 0</span>
+ <span id="oilPnlEl" class="market-pnl flat">P&amp;L: 0G</span>
+ </div>
+ <div class="market-chart-block">
+ <canvas id="oilChartCanvas" class="oil-chart" width="320" height="38"></canvas>
+ <div id="oilHeadlineEl" class="market-headline">NEWS: CALM OLIVE GROVES</div>
+ </div>
+ <div class="market-row-2">
+ <button id="buyOilBtn" class="trade-btn buy" type="button">BUY</button>
+ <button id="sellOilBtn" class="trade-btn sell disabled-btn" type="button">SELL 0G</button>
+ </div>
+ </div>
+ </footer>
+
+ <!-- VICTORY OVERLAY -->
+ <div id="winOverlay" class="overlay">
+ <div class="modal-card">
+ <canvas id="rabbiWinCanvas" class="pixel-canvas" width="96" height="96"></canvas>
+ <h2 class="modal-title">MAZEL TOV!</h2>
+ <p class="modal-sub">All eight candles burn bright! The Seleucids retreat in awe.</p>
+ <div id="winStats" class="modal-stats"></div>
+ <div class="modal-sub-btns">
+ <button id="winExtStatsBtn" class="modal-btn secondary" type="button">EXTENDED STATS</button>
+ <button id="winAchBtn" class="modal-btn secondary" type="button">ACHIEVEMENTS</button>
+ </div>
+ <button id="winReplayBtn" class="modal-btn" type="button">PLAY AGAIN</button>
+ </div>
+ </div>
+
+ <!-- GAME OVER OVERLAY -->
+ <div id="loseOverlay" class="overlay">
+ <div class="modal-card">
+ <canvas id="rabbiLoseCanvas" class="pixel-canvas" width="96" height="96"></canvas>
+ <h2 class="modal-title" style="color:#ff7b7b;">MENORAH EXTINGUISHED</h2>
+ <p class="modal-sub">All candles burned out. Top up oil or hit the Oil Well to survive!</p>
+ <div id="loseStats" class="modal-stats"></div>
+ <div class="modal-sub-btns">
+ <button id="loseExtStatsBtn" class="modal-btn secondary" type="button">EXTENDED STATS</button>
+ <button id="loseAchBtn" class="modal-btn secondary" type="button">ACHIEVEMENTS</button>
+ </div>
+ <button id="loseReplayBtn" class="modal-btn" type="button">TRY AGAIN</button>
+ </div>
+ </div>
+
+ <!-- ERROR LOG OVERLAY -->
+ <div id="errOverlay" class="overlay">
+ <div class="modal-card">
+ <h2 class="modal-title" style="font-size:17px;">DIAGNOSTIC LOG</h2>
+ <div id="errLogBox" class="err-log-box mono">No errors recorded.</div>
+ <button id="errCloseBtn" class="modal-btn" type="button">CLOSE</button>
+ </div>
+ </div>
+
+ <!-- ACHIEVEMENTS OVERLAY -->
+ <div id="achOverlay" class="overlay top-layer">
+ <div class="modal-card">
+ <h2 class="modal-title" style="font-size:18px;">ACHIEVEMENTS</h2>
+ <canvas id="achMenorahCanvas" class="pixel-canvas" width="288" height="96" style="width:100%;max-width:288px;height:auto;aspect-ratio:3/1;"></canvas>
+ <div id="achList" class="ach-list"></div>
+ <button id="achCloseBtn" class="modal-btn" type="button">CLOSE</button>
+ </div>
+ </div>
+
+ <!-- EXTENDED STATS OVERLAY -->
+ <div id="statsOverlay" class="overlay top-layer">
+ <div class="modal-card">
+ <h2 class="modal-title" style="font-size:18px;">EXTENDED STATS</h2>
+ <div id="extStatsGrid" class="modal-stats"></div>
+ <button id="statsCloseBtn" class="modal-btn" type="button">CLOSE</button>
+ </div>
+ </div>
+ </div>
+
+ <script>
+ (function () {
+ 'use strict';
+
+ /* =========================================================
+ 1. CONFIG & BALANCE CONSTANTS
+ ========================================================= */
+ const CONFIG = {
+ VERSION: '1.4.33',
+ START_GELT: 60,
+ START_POT: 30,
+ LAUNCH_COOLDOWN: 0.6,
+ TOPUP_COST: 20,
+ CANDLE_COSTS: [40, 85, 160, 280, 460, 720, 1100, 1650],
+ CANDLE_BURN_MULTS: [1.0, 1.0, 1.2, 1.3, 1.42, 1.61, 1.78, 1.95],
+ BASE_OIL_DRAIN: 2.0,
+ OIL_WELL_MAX: 100,
+ OIL_WELL_HIT_COST: 31,
+ OIL_WELL_REGEN_PER_SEC: 5.8,
+ BELL_DURATION: 3.5,
+ BELL_COOLDOWN: 4.5,
+ SHATTER_POT_BURST: 4,
+ FLECK_GIMEL_FLAT: 10,
+ FLECK_HEI_FLAT: 5,
+ SHIN_GELT_TAX: 0.15,
+ SHIN_OIL_GUST: 12,
+ SHIN_PLASTIC_OIL_GUST: 6,
+ SHIN_GUST_HIT_PROB: 0.35,
+ SHIN_POCKET_OIL_GUST: 8,
+ SHIN_POCKET_GELT_SCRATCH: 0.08,
+ BURNING_BRIGHT_THRESHOLD: 90,
+ BURNING_BRIGHT_DURATION: 4.25,
+ BURNING_BRIGHT_COOLDOWN: 16.5,
+ DONUT_SIPHON_INTERVAL: 1.75,
+ DONUT_SIPHON_AMOUNT: 15,
+ DONUT_SIPHON_PCT: 0.20,
+ DONUT_SINK_BOUNTY: 15,
+ DONUT_MAX_COUNT: 3,
+ DONUT_MAX_AGE: 36,
+ DONUT_MAX_SPEED: 220,
+ DONUT_RADIUS: 23,
+ DONUT_POCKET_PULL_RADIUS: 78,
+ DONUT_POCKET_PULL_ACCEL: 95,
+ LAYOUT_SHIFT_MIN_SEC: 38,
+ LAYOUT_SHIFT_MAX_SEC: 56,
+ GLASS_SHATTER_SPEED: 185,
+ SHARD_GRACE_SEC: 0.15,
+ JELLY_TRAIL_LIFE: 7.0,
+ OIL_SLICK_LIFE: 9.0,
+ MARKET_LIQUID_FLOOR: 25,
+ MARKET_MIN_PRICE: 4.0,
+ MARKET_MAX_PRICE: 60.0,
+ MARKET_DONUT_DRAG: -0.85,
+ MARKET_OIL_BUMPER_PUMP: 2.8,
+ MARKET_DONUT_SINK_PUMP: 1.8,
+ MARKET_CANDLE_PUMP_PCT: 0.25,
+ MARKET_BB_PUMP_PCT: 0.22,
+ MARKET_SHIN_LAND_DIP_PCT: -0.22,
+ MARKET_SHIN_POCKET_DIP_PCT: -0.12,
+ LETTERS: ['נ', 'ג', 'ה', 'ש'],
+ DREIDELS: {
+ plastic: {
+ name: 'Plastic',
+ cost: 0,
+ radius: 16,
+ mass: 0.75,
+ spinLife: 5.0,
+ weights: [0.25, 0.25, 0.25, 0.25],
+ potFeed: 1,
+ clashMult: 0,
+ isLight: true
+ },
+ brass: {
+ name: 'Brass',
+ cost: 35,
+ radius: 19,
+ mass: 2.35,
+ spinLife: 8.5,
+ weights: [0.34, 0.18, 0.36, 0.12],
+ potFeed: 3,
+ clashMult: 1.15,
+ isLight: false
+ },
+ glass: {
+ name: 'Glass',
+ cost: 30,
+ radius: 17,
+ mass: 1.25,
+ spinLife: 9.0,
+ weights: [0.14, 0.38, 0.16, 0.32],
+ potFeed: 3,
+ clashMult: 1.15,
+ isLight: false
+ },
+ oil: {
+ name: 'Oil-Soak',
+ cost: 25,
+ radius: 18,
+ mass: 1.5,
+ spinLife: 8.0,
+ weights: [0.25, 0.25, 0.25, 0.25],
+ potFeed: 1,
+ clashMult: 0.5,
+ isLight: false
+ },
+ shard: {
+ name: 'Shard',
+ cost: 0,
+ radius: 11,
+ mass: 0.6,
+ spinLife: 4.5,
+ weights: [0.22, 0.30, 0.34, 0.14],
+ potFeed: 1,
+ clashMult: 0,
+ isLight: true,
+ isShard: true
+ },
+ fleck: {
+ name: 'Fleck',
+ cost: 0,
+ radius: 7.5,
+ mass: 0.35,
+ spinLife: 3.0,
+ weights: [0.20, 0.32, 0.34, 0.14],
+ potFeed: 0,
+ clashMult: 0,
+ isLight: true,
+ isFleck: true
+ }
+ },
+ LAYOUTS: [
+ {
+ name: 'OPEN TRIANGLE',
+ bumpers: [
+ { x: 0.28, y: 0.28 },
+ { x: 0.72, y: 0.28 },
+ { x: 0.50, y: 0.68 }
+ ],
+ bell: { x: 0.50, y: 0.22 },
+ oilWell: { x: 0.50, y: 0.46 },
+ pegs: [
+ { x: 0.22, y: 0.55 },
+ { x: 0.78, y: 0.55 }
+ ]
+ },
+ {
+ name: 'DIAMOND GAUNTLET',
+ bumpers: [
+ { x: 0.50, y: 0.25 },
+ { x: 0.28, y: 0.48 },
+ { x: 0.72, y: 0.48 }
+ ],
+ bell: { x: 0.50, y: 0.70 },
+ oilWell: { x: 0.50, y: 0.48 },
+ pegs: [
+ { x: 0.30, y: 0.26 },
+ { x: 0.70, y: 0.26 }
+ ]
+ },
+ {
+ name: 'CROSSFIRE SLINGSHOTS',
+ bumpers: [
+ { x: 0.26, y: 0.34 },
+ { x: 0.74, y: 0.62 },
+ { x: 0.74, y: 0.34 }
+ ],
+ bell: { x: 0.26, y: 0.62 },
+ oilWell: { x: 0.50, y: 0.48 },
+ pegs: [
+ { x: 0.50, y: 0.24 },
+ { x: 0.50, y: 0.74 }
+ ]
+ },
+ {
+ name: 'CENTER ORBIT',
+ bumpers: [
+ { x: 0.32, y: 0.32 },
+ { x: 0.68, y: 0.32 },
+ { x: 0.50, y: 0.66 }
+ ],
+ bell: { x: 0.22, y: 0.50 },
+ oilWell: { x: 0.50, y: 0.47 },
+ pegs: [
+ { x: 0.78, y: 0.50 },
+ { x: 0.50, y: 0.22 }
+ ]
+ }
+ ],
+ ACHIEVEMENTS: [
+ { id: 'first_win', name: 'Festival of Lights', desc: 'Light all 8 candles and win a run.' },
+ { id: 'speed_demon', name: 'Miracle Speedrun', desc: 'Win a run in under 150 seconds.' },
+ { id: 'miracle_worker', name: 'Nes Gadol', desc: 'Land all 4 unique letters (נ, ג, ה, ש) for a Miracle combo.' },
+ { id: 'burning_bright', name: 'Blazing Menorah', desc: 'Trigger the Burning Bright 2x state.' },
+ { id: 'oil_tycoon', name: 'Oil Tycoon', desc: 'Earn +100G profit on a single $OIL sale.' },
+ { id: 'buy_high_sell_low', name: 'Buy High, Sell Low', desc: 'Lose 50G or more on a single $OIL sale.' },
+ { id: 'high_roller', name: 'High Roller', desc: 'Reach 1,000G+ Net Worth.' },
+ { id: 'pot_king', name: 'Pot of Gold', desc: 'Build the Central Pot to 500G+.' },
+ { id: 'bakery_bouncer', name: 'Bakery Bouncer', desc: 'Sink or sweep 10 Sufganiyot in one game.' },
+ { id: 'glass_ceiling', name: 'Glass Ceiling', desc: 'Shatter or split 150 Glass/Shards in one game.' },
+ { id: 'spin_doctor', name: 'Spin Doctor', desc: 'Launch 500 lifetime dreidels.' },
+ { id: 'perpetual_motion', name: 'Perpetual Motion', desc: 'Launch 1,000 lifetime dreidels.' },
+ { id: 'eternal_flame', name: 'Eternal Flame', desc: 'Win a run with 0 candle relights.' },
+ { id: 'no_brass', name: 'Pacifist', desc: 'Win a run without launching Brass.' },
+ { id: 'no_glass', name: 'Handle With Care', desc: 'Win a run without launching Glass.' },
+ { id: 'no_oil', name: 'Dry Run', desc: 'Win a run without launching Oil-Soak.' }
+ ]
+ };
+
+ /* =========================================================
+ 2. SAFE STORAGE (localStorage + in-memory fallback)
+ ========================================================= */
+ const SafeStorage = (function () {
+ const KEY = 'docdreidel_records_v2';
+ const defaults = {
+ bestNetWorth: 0,
+ fastestWinSec: null,
+ wins: 0,
+ runs: 0,
+ maxPot: 0,
+ bestOilTrade: 0,
+ totalDonutsSunk: 0,
+ totalMiracles: 0,
+ totalSpins: 0,
+ totalGlassShatters: 0,
+ achievements: {}
+ };
+ let mem = Object.assign({}, defaults, { achievements: {} });
+
+ function normalizeAchievements(val) {
+ if (Array.isArray(val)) {
+ const map = {};
+ val.forEach((id) => { map[id] = true; });
+ return map;
+ }
+ if (val && typeof val === 'object') {
+ return Object.assign({}, val);
+ }
+ return {};
+ }
+
+ function load() {
+ try {
+ const raw = window.localStorage.getItem(KEY) || window.localStorage.getItem('docdreidel_records_v1');
+ if (raw) {
+ const parsed = JSON.parse(raw);
+ mem = Object.assign({}, defaults, parsed);
+ mem.achievements = normalizeAchievements(mem.achievements);
+ }
+ } catch (e) {
+ // In-memory fallback
+ }
+ return Object.assign({}, mem, { achievements: normalizeAchievements(mem.achievements) });
+ }
+
+ function save(data) {
+ mem = Object.assign({}, mem, data);
+ mem.achievements = normalizeAchievements(mem.achievements);
+ try {
+ window.localStorage.setItem(KEY, JSON.stringify(mem));
+ } catch (e) {
+ // Ignore sandboxed storage error
+ }
+ }
+
+ return { load, save };
+ })();
+
+ /* =========================================================
+ 3. ERROR LOGGER (Mobile Diagnostic Drawer)
+ ========================================================= */
+ const ErrorLogger = (function () {
+ const logs = [];
+ const errBtn = document.getElementById('errBtn');
+ const errOverlay = document.getElementById('errOverlay');
+ const errLogBox = document.getElementById('errLogBox');
+ const errCloseBtn = document.getElementById('errCloseBtn');
+
+ function record(msg) {
+ const stamp = new Date().toLocaleTimeString();
+ logs.push('[' + stamp + '] ' + msg);
+ if (logs.length > 40) logs.shift();
+ if (errLogBox) errLogBox.textContent = logs.join('\n');
+ if (errBtn) errBtn.classList.add('err-active');
+ }
+
+ window.onerror = function (message, source, lineno, colno) {
+ record('ERR: ' + message + ' (' + lineno + ':' + colno + ')');
+ return false;
+ };
+
+ window.addEventListener('unhandledrejection', function (ev) {
+ record('PROMISE: ' + (ev.reason ? ev.reason.toString() : 'Unknown'));
+ });
+
+ if (errBtn) {
+ errBtn.addEventListener('click', function () {
+ errOverlay.classList.add('open');
+ });
+ }
+ if (errCloseBtn) {
+ errCloseBtn.addEventListener('click', function () {
+ errOverlay.classList.remove('open');
+ });
+ }
+
+ return { record };
+ })();
+
+ /* =========================================================
+ 4. AUDIO ENGINE (100% Web Audio API + Klezmer Freygish End Music)
+ ========================================================= */
+ const AudioEngine = (function () {
+ let ctx = null;
+ let muted = false;
+ let lastWobbleTick = 0;
+
+ function init() {
+ try {
+ if (!ctx) {
+ const AC = window.AudioContext || window.webkitAudioContext;
+ if (AC) ctx = new AC();
+ }
+ if (ctx && ctx.state === 'suspended') {
+ ctx.resume();
+ }
+ } catch (e) {
+ ErrorLogger.record('Audio init: ' + e.message);
+ }
+ }
+
+ function setMuted(m) {
+ muted = m;
+ }
+
+ function isMuted() {
+ return muted;
+ }
+
+ function tone(freq, type, dur, vol, startOffset, freqEnd) {
+ if (muted || !ctx) return;
+ const t0 = ctx.currentTime + (startOffset || 0);
+ const osc = ctx.createOscillator();
+ const gain = ctx.createGain();
+ osc.type = type || 'sine';
+ osc.frequency.setValueAtTime(freq, t0);
+ if (freqEnd) {
+ osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+ }
+ gain.gain.setValueAtTime(0.0001, t0);
+ gain.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.008);
+ gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+ osc.connect(gain);
+ gain.connect(ctx.destination);
+ osc.start(t0);
+ osc.stop(t0 + dur + 0.02);
+ }
+
+ function noiseBurst(dur, vol, filterFreq, startOffset, qVal) {
+ if (muted || !ctx) return;
+ const t0 = ctx.currentTime + (startOffset || 0);
+ const bufLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
+ const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+ const data = buf.getChannelData(0);
+ for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+ const src = ctx.createBufferSource();
+ src.buffer = buf;
+ const filt = ctx.createBiquadFilter();
+ filt.type = 'bandpass';
+ filt.frequency.setValueAtTime(filterFreq || 1200, t0);
+ if (qVal) filt.Q.setValueAtTime(qVal, t0);
+ const gain = ctx.createGain();
+ gain.gain.setValueAtTime(vol || 0.1, t0);
+ gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+ src.connect(filt);
+ filt.connect(gain);
+ gain.connect(ctx.destination);
+ src.start(t0);
+ src.stop(t0 + dur + 0.02);
+ }
+
+ function clarinetNote(freq, dur, vol, startOffset, vibratoRate) {
+ if (muted || !ctx) return;
+ const t0 = ctx.currentTime + (startOffset || 0);
+ const osc = ctx.createOscillator();
+ const filt = ctx.createBiquadFilter();
+ const lfo = ctx.createOscillator();
+ const lfoGain = ctx.createGain();
+ const gain = ctx.createGain();
+
+ osc.type = 'sawtooth';
+ osc.frequency.setValueAtTime(freq, t0);
+
+ lfo.type = 'sine';
+ lfo.frequency.setValueAtTime(vibratoRate || 5.2, t0);
+ lfoGain.gain.setValueAtTime(freq * 0.012, t0);
+ lfo.connect(lfoGain);
+ lfoGain.connect(osc.frequency);
+
+ filt.type = 'bandpass';
+ filt.frequency.setValueAtTime(freq * 2.2, t0);
+ filt.Q.setValueAtTime(2.6, t0);
+
+ gain.gain.setValueAtTime(0.0001, t0);
+ gain.gain.linearRampToValueAtTime(vol || 0.11, t0 + 0.032);
+ gain.gain.setValueAtTime((vol || 0.11) * 0.85, t0 + Math.max(0.04, dur - 0.06));
+ gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+ osc.connect(filt);
+ filt.connect(gain);
+ gain.connect(ctx.destination);
+
+ osc.start(t0);
+ lfo.start(t0);
+ osc.stop(t0 + dur + 0.03);
+ lfo.stop(t0 + dur + 0.03);
+ }
+
+ function playLaunch(isHeavy) {
+ tone(isHeavy ? 170 : 260, 'triangle', 0.13, 0.14, 0, isHeavy ? 320 : 480);
+ noiseBurst(0.06, 0.05, 900, 0);
+ }
+
+ function playBumper() {
+ const pitchJitter = 0.92 + Math.random() * 0.2;
+ tone(118 * pitchJitter, 'sine', 0.085, 0.22, 0, 52);
+ noiseBurst(0.032, 0.09, 650, 0);
+ tone(640 * pitchJitter, 'triangle', 0.095, 0.13, 0.006, 350 * pitchJitter);
+ tone(960 * pitchJitter, 'sine', 0.055, 0.06, 0.01, 520 * pitchJitter);
+ }
+
+ function playBell() {
+ const partials = [1180, 2360, 3510, 4720];
+ partials.forEach((f, i) => {
+ tone(f, 'sine', 0.65 - i * 0.1, 0.12 / (i + 1), 0);
+ });
+ }
+
+ function playPlasticTock() {
+ tone(190, 'square', 0.045, 0.06, 0, 120);
+ }
+
+ function playOilWell() {
+ tone(320, 'sine', 0.16, 0.12, 0, 620);
+ tone(480, 'sine', 0.14, 0.08, 0.05, 820);
+ }
+
+ function playClash() {
+ tone(540, 'triangle', 0.09, 0.13, 0, 260);
+ noiseBurst(0.05, 0.09, 2400, 0);
+ }
+
+ function playShatter() {
+ for (let i = 0; i < 6; i++) {
+ tone(1400 + Math.random() * 2200, 'sine', 0.09, 0.06, i * 0.015, 600);
+ }
+ noiseBurst(0.18, 0.12, 3400, 0);
+ }
+
+ function playWobbleTick() {
+ if (muted || !ctx) return;
+ const now = performance.now();
+ if (now - lastWobbleTick < 52) return;
+ lastWobbleTick = now;
+ tone(860, 'triangle', 0.024, 0.04, 0, 420);
+ noiseBurst(0.014, 0.03, 2600, 0);
+ }
+
+ function playLetterLand(letter) {
+ if (letter === 'ג') {
+ tone(523, 'triangle', 0.14, 0.14, 0);
+ tone(659, 'triangle', 0.16, 0.14, 0.07);
+ tone(784, 'triangle', 0.24, 0.16, 0.14);
+ } else if (letter === 'ה') {
+ tone(440, 'triangle', 0.12, 0.12, 0);
+ tone(554, 'triangle', 0.18, 0.12, 0.07);
+ } else if (letter === 'ש') {
+ tone(220, 'sawtooth', 0.22, 0.11, 0, 130);
+ noiseBurst(0.18, 0.07, 650, 0.02);
+ } else {
+ tone(290, 'sine', 0.09, 0.07, 0, 240);
+ }
+ }
+
+ function playCombo(isMiracle) {
+ const notes = isMiracle ? [523, 659, 784, 1046, 1318] : [440, 554, 659];
+ notes.forEach((f, i) => tone(f, 'triangle', 0.2, 0.14, i * 0.07));
+ }
+
+ function playCandleLight() {
+ if (muted || !ctx) return;
+ const t0 = ctx.currentTime;
+ const dur = 0.34;
+ const bufLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
+ const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+ const data = buf.getChannelData(0);
+ for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+ const src = ctx.createBufferSource();
+ src.buffer = buf;
+ const filt = ctx.createBiquadFilter();
+ filt.type = 'bandpass';
+ filt.Q.setValueAtTime(1.1, t0);
+ filt.frequency.setValueAtTime(280, t0);
+ filt.frequency.exponentialRampToValueAtTime(1400, t0 + 0.07);
+ filt.frequency.exponentialRampToValueAtTime(450, t0 + 0.33);
+ const gain = ctx.createGain();
+ gain.gain.setValueAtTime(0.0001, t0);
+ gain.gain.linearRampToValueAtTime(0.28, t0 + 0.035);
+ gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+ src.connect(filt);
+ filt.connect(gain);
+ gain.connect(ctx.destination);
+ src.start(t0);
+ src.stop(t0 + dur + 0.02);
+
+ tone(110, 'sine', 0.14, 0.14, 0, 55);
+ noiseBurst(0.024, 0.045, 3200, 0.04);
+ noiseBurst(0.02, 0.035, 3800, 0.095);
+ }
+
+ function playTopUp() {
+ if (muted || !ctx) return;
+ tone(520, 'sine', 0.055, 0.14, 0, 980);
+ tone(640, 'sine', 0.05, 0.075, 0.065, 1180);
+ }
+
+ function playBurningBright() {
+ noiseBurst(0.45, 0.14, 900, 0);
+ noiseBurst(0.32, 0.09, 1800, 0.08);
+ [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 'triangle', 0.26, 0.13, i * 0.06));
+ }
+
+ function playShinPocket() {
+ tone(210, 'sawtooth', 0.26, 0.13, 0, 95);
+ tone(155, 'triangle', 0.3, 0.12, 0.04, 80);
+ }
+
+ // Klezmer "Oy Vey" bassoon/clarinet downward sigh + warm low thud
+ function playDonutDrop() {
+ if (muted || !ctx) return;
+ const t0 = ctx.currentTime;
+ const dur = 0.46;
+
+ // Reedy low-mid Klezmer downward sigh (220Hz -> 147Hz)
+ const osc = ctx.createOscillator();
+ const filt = ctx.createBiquadFilter();
+ const lfo = ctx.createOscillator();
+ const lfoGain = ctx.createGain();
+ const gain = ctx.createGain();
+
+ osc.type = 'sawtooth';
+ osc.frequency.setValueAtTime(220, t0);
+ osc.frequency.exponentialRampToValueAtTime(147, t0 + dur);
+
+ lfo.type = 'sine';
+ lfo.frequency.setValueAtTime(5.5, t0);
+ lfoGain.gain.setValueAtTime(3.2, t0);
+ lfo.connect(lfoGain);
+ lfoGain.connect(osc.frequency);
+
+ filt.type = 'bandpass';
+ filt.frequency.setValueAtTime(420, t0);
+ filt.Q.setValueAtTime(2.2, t0);
+
+ gain.gain.setValueAtTime(0.0001, t0);
+ gain.gain.linearRampToValueAtTime(0.22, t0 + 0.035);
+ gain.gain.setValueAtTime(0.19, t0 + dur - 0.1);
+ gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+ osc.connect(filt);
+ filt.connect(gain);
+ gain.connect(ctx.destination);
+
+ osc.start(t0);
+ lfo.start(t0);
+ osc.stop(t0 + dur + 0.03);
+ lfo.stop(t0 + dur + 0.03);
+
+ // Warm low table thud underneath (130Hz -> 62Hz)
+ tone(130, 'sine', 0.16, 0.22, 0, 62);
+ }
+
+ // Hollow pocket drop + upbeat two-note brassy chime
+ function playDonutSink() {
+ tone(190, 'sine', 0.09, 0.16, 0, 58);
+ noiseBurst(0.04, 0.07, 900, 0.02, 2.0);
+ tone(587.33, 'triangle', 0.14, 0.13, 0.06, 880);
+ tone(880, 'sine', 0.22, 0.12, 0.13);
+ }
+
+ // Upbeat 5-note Freygish clarinet fanfare + 4 marching drum thuds
+ function playMaccabeeCharge() {
+ if (muted || !ctx) return;
+ const notes = [293.66, 311.13, 369.99, 440.0, 587.33];
+ notes.forEach((f, i) => clarinetNote(f, 0.16, 0.12, i * 0.065, 6.2));
+ for (let i = 0; i < 4; i++) {
+ tone(92, 'sine', 0.11, 0.16, i * 0.12, 42);
+ }
+ }
+
+ // Crisp 3-note brass chime for achievement unlocks
+ function playAchUnlock() {
+ if (muted || !ctx) return;
+ tone(587.33, 'triangle', 0.14, 0.13, 0);
+ tone(739.99, 'triangle', 0.15, 0.14, 0.08);
+ tone(880.0, 'sine', 0.28, 0.15, 0.16);
+ }
+
+ function playWarHornStampede() {
+ if (muted || !ctx) return;
+ const t0 = ctx.currentTime;
+ const osc = ctx.createOscillator();
+ const filt = ctx.createBiquadFilter();
+ const gain = ctx.createGain();
+ osc.type = 'sawtooth';
+ osc.frequency.setValueAtTime(210, t0);
+ osc.frequency.exponentialRampToValueAtTime(560, t0 + 0.16);
+ osc.frequency.exponentialRampToValueAtTime(460, t0 + 0.42);
+ osc.frequency.exponentialRampToValueAtTime(290, t0 + 0.72);
+ filt.type = 'bandpass';
+ filt.frequency.setValueAtTime(920, t0);
+ filt.Q.setValueAtTime(2.2, t0);
+ gain.gain.setValueAtTime(0.001, t0);
+ gain.gain.linearRampToValueAtTime(0.22, t0 + 0.06);
+ gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.78);
+ osc.connect(filt);
+ filt.connect(gain);
+ gain.connect(ctx.destination);
+ osc.start(t0);
+ osc.stop(t0 + 0.8);
+
+ tone(116.5, 'sawtooth', 0.7, 0.12, 0.04, 104);
+ for (let i = 0; i < 6; i++) {
+ tone(78, 'sine', 0.13, 0.2, 0.12 + i * 0.13, 36);
+ }
+ }
+
+ function playFireworkBurst() {
+ noiseBurst(0.24, 0.14, 1800, 0);
+ tone(680 + Math.random() * 420, 'sine', 0.14, 0.07, 0.02, 220);
+ }
+
+ // 4-layer mechanical antique brass "KA-CHING!"
+ function playCashRegister(type, isProfit) {
+ if (muted || !ctx) return;
+ tone(140, 'square', 0.055, 0.12, 0, 75);
+ noiseBurst(0.045, 0.11, 900, 0);
+ for (let i = 0; i < 3; i++) {
+ noiseBurst(0.02, 0.07, 2200 + i * 350, 0.05 + i * 0.028);
+ }
+ const base = type === 'sell' ? 2349 : 2093;
+ const ratios = [1, 2.02, 2.98, 4.11, 5.23];
+ ratios.forEach((r, idx) => {
+ tone(base * r, 'sine', 0.55 - idx * 0.08, 0.08 / (idx + 1), 0.13);
+ });
+ if (type === 'sell' && isProfit) {
+ for (let c = 0; c < 4; c++) {
+ tone(3100 + c * 320, 'triangle', 0.09, 0.06, 0.18 + c * 0.045, 2400);
+ }
+ }
+ }
+
+ // Upbeat Klezmer Freygish (D Phrygian Dominant: D-Eb-F#-G-A-Bb-C-D) victory hora
+ function playKlezmerWin() {
+ if (muted || !ctx) return;
+ const mel = [
+ [293.66, 0.00, 0.14], [311.13, 0.15, 0.14], [369.99, 0.30, 0.18],
+ [392.00, 0.49, 0.14], [440.00, 0.64, 0.22], [466.16, 0.88, 0.14],
+ [440.00, 1.03, 0.14], [369.99, 1.18, 0.18], [311.13, 1.38, 0.14],
+ [293.66, 1.54, 0.16], [440.00, 1.72, 0.16], [587.33, 1.90, 0.20],
+ [622.25, 2.12, 0.14], [587.33, 2.28, 0.55]
+ ];
+ mel.forEach(([f, t, d]) => clarinetNote(f, d, 0.11, t, 6.2));
+ const bassBeats = [0.00, 0.30, 0.64, 1.03, 1.38, 1.72, 2.12, 2.28];
+ bassBeats.forEach((t, i) => {
+ tone(i % 2 === 0 ? 146.83 : 220.0, 'triangle', 0.18, 0.11, t);
+ noiseBurst(0.03, 0.04, 1400, t + 0.14);
+ });
+ [293.66, 369.99, 440.0, 587.33].forEach((f) => tone(f, 'triangle', 0.65, 0.055, 2.28));
+ }
+
+ // Dramatic Klezmer Freygish descending clarinet lament for Game Over
+ function playKlezmerLoss() {
+ if (muted || !ctx) return;
+ const lament = [
+ [587.33, 0.00, 0.36], [466.16, 0.38, 0.36], [440.00, 0.76, 0.40],
+ [392.00, 1.18, 0.36], [369.99, 1.56, 0.44], [311.13, 2.02, 0.48],
+ [293.66, 2.52, 0.95]
+ ];
+ lament.forEach(([f, t, d]) => clarinetNote(f, d, 0.105, t, 3.6));
+ tone(73.42, 'sawtooth', 3.4, 0.055, 0.05, 69.3);
+ }
+
+ function speakVictory() {
+ playKlezmerWin();
+ if (muted) return;
+ try {
+ if ('speechSynthesis' in window) {
+ const u = new SpeechSynthesisUtterance('Mazel Tov! All eight candles are lit!');
+ u.rate = 0.96;
+ u.pitch = 1.05;
+ setTimeout(function () {
+ window.speechSynthesis.speak(u);
+ }, 950);
+ }
+ } catch (e) {
+ // Safe ignore
+ }
+ }
+
+ return {
+ init,
+ setMuted,
+ isMuted,
+ playLaunch,
+ playBumper,
+ playBell,
+ playPlasticTock,
+ playOilWell,
+ playClash,
+ playShatter,
+ playWobbleTick,
+ playLetterLand,
+ playCombo,
+ playCandleLight,
+ playTopUp,
+ playBurningBright,
+ playShinPocket,
+ playDonutDrop,
+ playDonutSink,
+ playMaccabeeCharge,
+ playAchUnlock,
+ playWarHornStampede,
+ playFireworkBurst,
+ playCashRegister,
+ playKlezmerWin,
+ playKlezmerLoss,
+ speakVictory
+ };
+ })();
+
+ /* =========================================================
+ 5. PIXEL SPRITES (24x24 Medical Doc Dreidel, Donut-Box Rabbi, War Elephants)
+ ========================================================= */
+ const PixelSprites = (function () {
+ function drawGrid(ctx, grid, palette, ox, oy, scale) {
+ for (let r = 0; r < grid.length; r++) {
+ const row = grid[r];
+ for (let c = 0; c < row.length; c++) {
+ const ch = row[c];
+ if (ch === '.' || !palette[ch]) continue;
+ ctx.fillStyle = palette[ch];
+ ctx.fillRect(ox + c * scale, oy + r * scale, scale, scale);
+ }
+ }
+ }
+
+ // 24x24 Conservative Medical Doc Dreidel: neat hair, classic head-mirror, clean friendly face (4px warm skin between eyes), white coat, stethoscope, golden dreidel
+ const DOC_GRID = [
+ '.......KKKKKKKKKK.......',
+ '.....KKHHHHHHHHHHKK.....',
+ '....KHHGGHHHHHHGGHHK....',
+ '....KHHKMMKKKKMMKHHK....',
+ '....KKKKMWWWWWWMKKKK....',
+ '....KSSKMWWWMWWMKSSK....',
+ '....KSSKKMMMMMMKKSSK....',
+ '....KSSSSSSSSSSSSSSK....',
+ '....KSSSWKSSSSKWSSSK....',
+ '....KSSSWKSSSSKWSSSK....',
+ '....KSSSSSSSSSSSSSSK....',
+ '.....KSSKSSSSSSKSSK.....',
+ '.....KSSSSWWWWSSSSK.....',
+ '......KSSSSSSSSSSK......',
+ '.....KKWWWWWWWWWWKK.....',
+ '....KWWKMMBBBBMMKWWK....',
+ '...KWWWWKMKKKKMKWWWWK...',
+ '...KWWWWKMWWWWMKWWWWK...',
+ '...KWWKWWKBBBBKWWKYYK...',
+ '...KWWKWWWKBBKWWKYYYYK..',
+ '...KWWKWWWWKKWWWWKBBK...',
+ '....KK.KWWWWWWWWK.KK....',
+ '.......KWWWWWWWWK.......',
+ '.......KKKKKKKKKK.......'
+ ];
+ const DOC_PAL = {
+ K: '#18181c',
+ W: '#f4f6f8',
+ H: '#4a4e57',
+ G: '#9aa3b2',
+ M: '#c8d4e3',
+ S: '#f1c29b',
+ B: '#2b6cb8',
+ Y: '#f7dc7a'
+ };
+
+ // 24x24 Surprised Rabbi holding an open bakery box of powdered jelly sufganiyot
+ const RABBI_DONUT_GRID = [
+ '.......KKKKKKKKKK.......',
+ '......KKKKKKKKKKKK......',
+ '......KDDDDDDDDDDK......',
+ '....KKKKKKKKKKKKKKKK....',
+ '......KSSSSSSSSSSK......',
+ '.....KKSWWSSSSWWSKK.....',
+ '.....KKSWKSSSSKWSKK.....',
+ '.....KKSSSSSSSSSSKK.....',
+ '.....KKGGGGKKGGGGKK.....',
+ '....KGGGGGGKKGGGGGGK....',
+ '....KGGGGGGGGGGGGGGK....',
+ '....KGGGWGGGGGGWGGGK....',
+ '.....KGGGGGGGGGGGGK.....',
+ '....KKKTTTTTTTTTTKKK....',
+ '...KKTNNWWNNWWNNWWTTK...',
+ '...KTTNWRWNWRWNWRWTTK...',
+ '..KXXTTTTTTTTTTTTTTXXK..',
+ '..KXXXXXXXXXXXXXXXXXXK..',
+ '..KXXSSXXXXXXXXXXSSXXK..',
+ '..KXXXXXXXXXXXXXXXXXXK..',
+ '..KXXXXXXXXXXXXXXXXXXK..',
+ '...KKKKKKKKKKKKKKKKKK...',
+ '....KKKKKKKKKKKKKKKK....',
+ '........................'
+ ];
+ const RABBI_PAL = {
+ K: '#161616',
+ D: '#33333d',
+ S: '#f1c29b',
+ G: '#dcdcdc',
+ W: '#ffffff',
+ X: '#f2c6d4',
+ T: '#c9935b',
+ N: '#d99642',
+ R: '#d91e4b'
+ };
+
+ // 24x24 Beaming Victory Rabbi
+ const RABBI_WIN_GRID = [
+ '.......KKKKKKKKKK.......',
+ '......KCCCCCCCCCCK......',
+ '......KDDDDDDDDDDK......',
+ '....KKKKKKKKKKKKKKKK....',
+ '......KSSSSSSSSSSK......',
+ '.....KKSKSSSSSSKSKK.....',
+ '.....KKSSSSSSSSSSKK.....',
+ '.....KKSSWWWWWWSSKK.....',
+ '.....KKGGGGGGGGGGKK.....',
+ '....KGGGGGGGGGGGGGGK....',
+ '....KGGGWGGGGGGWGGGK....',
+ '....KGGGGGGGGGGGGGGK....',
+ '.....KGGGGGGGGGGGGK.....',
+ '......KGGGGGGGGGGK......',
+ '.....KKCCCCCCCCCCKK.....',
+ '....KKCWWWWWWWWWWCKK....',
+ '...KKCCKWWWWWWWWKCCKK...',
+ '...KCCKKKKKKKKKKKKCCK...',
+ '...KCCKKKKKKKKKKKKCCK...',
+ '...KCCKKKKKKKKKKKKCCK...',
+ '....KKCCCCCCCCCCCCKK....',
+ '....KKKKKKKKKKKKKKKK....',
+ '........................',
+ '........................'
+ ];
+ const RABBI_WIN_PAL = Object.assign({}, RABBI_PAL, { D: '#383846', C: '#2a2e3a' });
+
+ // 24x24 Clean Sitting Sad Rabbi surrounded by sufganiyot
+ const RABBI_SAD_GRID = [
+ 'UUUUUUUUUUUUUUUUUUUUUUUU',
+ 'UUUUUUUUUUUUUUUUUUUUUUUU',
+ 'UUUUUUUUKKKKKKKKUUUUUUUU',
+ 'UUUUUUUKKKKKKKKKKUUUUUUU',
+ 'UUUUUUUKDDDDDDDDKUUUUUUU',
+ 'UUUUUUKKKKKKKKKKKKUUUUUU',
+ 'UUUUUUUKSSSSSSSSKUUUUUUU',
+ 'UUUUUUUKSKSSSSKSKUUUUUUU',
+ 'UUUUUUUKSTSSSSSSKUUUUUUU',
+ 'UUUUUUUKSSKKKKSSKUUUUUUU',
+ 'UUUUUUUKGGGGGGGGKUUUUUUU',
+ 'UUUUUUKGGGGGGGGGGKUUUUUU',
+ 'UUUUUUKGGGWGGWGGGKUUUUUU',
+ 'UUUUUUKKCCWWWWCCKKUUUUUU',
+ 'FFFFFKKKCKKKKKKCKKKFFFFF',
+ 'FFFFKKCCKKKWWKKKCCKKFFFF',
+ 'FFFFKKCSSKKKKKKSSCKKFFFF',
+ 'FFFFKKCVVVKKKKVVVCKKFFFF',
+ 'EEEEKBVVVVKKKKVVVVBKEXEE',
+ 'EEEWWBHVVVKKKKVVVHBEXPPX',
+ 'EENWRNEBBEKKKKEBBEEXPPXE',
+ 'EENNNNEEEWWEEWWEEEEEXXXX',
+ 'EEEEEEEENWRNENWRNEEEEEEE',
+ 'EEEEEEEENNNNENNNNEEEEEEE'
+ ];
+ const RABBI_SAD_PAL = {
+ U: '#364250',
+ K: '#141418',
+ D: '#424252',
+ C: '#30343e',
+ V: '#404654',
+ B: '#382418',
+ H: '#6e523c',
+ S: '#f1c29b',
+ T: '#6ed4ff',
+ G: '#e2e2e8',
+ W: '#ffffff',
+ F: '#60422a',
+ E: '#4a301e',
+ N: '#da923a',
+ R: '#de1c4c',
+ X: '#f2c6d4',
+ P: '#bc7a90'
+ };
+
+ function drawDocDreidel(canvas) {
+ if (!canvas) return;
+ const ctx = canvas.getContext('2d');
+ ctx.imageSmoothingEnabled = false;
+ ctx.fillStyle = '#243836';
+ ctx.fillRect(0, 0, canvas.width, canvas.height);
+ drawGrid(ctx, DOC_GRID, DOC_PAL, 0, 0, canvas.width / 24);
+ }
+
+ function drawRabbiAlert(canvas) {
+ if (!canvas) return;
+ const ctx = canvas.getContext('2d');
+ ctx.imageSmoothingEnabled = false;
+ ctx.fillStyle = '#442e26';
+ ctx.fillRect(0, 0, canvas.width, canvas.height);
+ drawGrid(ctx, RABBI_DONUT_GRID, RABBI_PAL, 0, 0, canvas.width / 24);
+ }
+
+ function drawRabbiLoss(canvas) {
+ if (!canvas) return;
+ const ctx = canvas.getContext('2d');
+ ctx.imageSmoothingEnabled = false;
+ ctx.fillStyle = '#364250';
+ ctx.fillRect(0, 0, canvas.width, canvas.height);
+ drawGrid(ctx, RABBI_SAD_GRID, RABBI_SAD_PAL, 0, 0, canvas.width / 24);
+ }
+
+ function drawRabbiVictory(canvas, t) {
+ if (!canvas) return;
+ const ctx = canvas.getContext('2d');
+ ctx.imageSmoothingEnabled = false;
+ ctx.fillStyle = '#16223d';
+ ctx.fillRect(0, 0, canvas.width, canvas.height);
+ const stars = [
+ [10, 8, '#b4c8f0'],
+ [82, 12, '#f7dc7a'],
+ [62, 6, '#a0b9e6'],
+ [86, 26, '#8ca5d2']
+ ];
+ for (let i = 0; i < stars.length; i++) {
+ ctx.fillStyle = stars[i][2];
+ ctx.fillRect(stars[i][0], stars[i][1], 3, 3);
+ }
+ drawGrid(ctx, RABBI_WIN_GRID, RABBI_WIN_PAL, 0, 14, 3);
+ const mx = 66;
+ const my = 44;
+ ctx.fillStyle = '#d4af37';
+ ctx.fillRect(mx + 8, my + 24, 12, 4);
+ ctx.fillRect(mx + 12, my + 8, 4, 18);
+ ctx.fillRect(mx, my + 12, 28, 3);
+ for (let i = 0; i < 5; i++) {
+ const cx = mx + i * 6;
+ ctx.fillStyle = '#f7dc7a';
+ ctx.fillRect(cx, my + 6, 3, 7);
+ const flick = Math.sin(t * 14 + i * 1.7) > 0 ? 1 : 0;
+ ctx.fillStyle = '#ff6b1a';
+ ctx.fillRect(cx, my + 1 - flick, 3, 4);
+ ctx.fillStyle = '#fff59d';
+ ctx.fillRect(cx + 1, my + 2 - flick, 1, 2);
+ }
+ }
+
+ function drawWarElephant(ctx, x, y, stepPhase) {
+ ctx.save();
+ ctx.translate(x, y);
+ const bob = Math.sin(stepPhase) * 3;
+ ctx.translate(0, bob);
+
+ ctx.fillStyle = 'rgba(0,0,0,0.35)';
+ ctx.fillRect(-26, 22, 54, 8);
+
+ ctx.fillStyle = '#6f7782';
+ ctx.fillRect(-22, -6, 38, 22);
+ ctx.fillStyle = '#7e8794';
+ ctx.fillRect(12, -12, 16, 18);
+ ctx.fillStyle = '#5a626d';
+ ctx.fillRect(10, -10, 7, 12);
+ ctx.fillStyle = '#7e8794';
+ ctx.fillRect(26, -4, 6, 16);
+ ctx.fillRect(30, 8, 5, 5);
+ ctx.fillStyle = '#fff5d6';
+ ctx.fillRect(24, 4, 10, 3);
+ ctx.fillStyle = '#111';
+ ctx.fillRect(22, -7, 3, 3);
+
+ ctx.fillStyle = '#b52424';
+ ctx.fillRect(-14, -8, 22, 12);
+ ctx.fillStyle = '#f7dc7a';
+ ctx.fillRect(-14, 2, 22, 2);
+
+ ctx.fillStyle = '#d4af37';
+ ctx.fillRect(-8, -20, 10, 10);
+ ctx.fillStyle = '#d93636';
+ ctx.fillRect(-11, -24, 14, 4);
+ ctx.fillStyle = '#f1c29b';
+ ctx.fillRect(-4, -16, 6, 5);
+
+ const legOff = Math.sin(stepPhase) * 4;
+ ctx.fillStyle = '#58606b';
+ ctx.fillRect(-18 + legOff, 14, 7, 12);
+ ctx.fillRect(-4 - legOff, 14, 7, 12);
+ ctx.fillRect(8 + legOff, 14, 7, 12);
+
+ ctx.restore();
+ }
+
+ function drawMaccabee(ctx, x, y, stepPhase) {
+ ctx.save();
+ ctx.translate(x, y);
+ const bob = Math.abs(Math.sin(stepPhase)) * -3;
+ ctx.translate(0, bob);
+ ctx.scale(-1, 1);
+
+ // Ground shadow
+ ctx.fillStyle = 'rgba(0,0,0,0.35)';
+ ctx.fillRect(-14, 16, 30, 5);
+
+ // Flickering torch
+ ctx.fillStyle = '#7a4d22';
+ ctx.fillRect(14, -4, 4, 16);
+ const flick = Math.sin(stepPhase * 1.8) > 0 ? 1 : 0;
+ ctx.fillStyle = '#ff7b1a';
+ ctx.fillRect(13, -11 - flick, 6, 8);
+ ctx.fillStyle = '#ffd24d';
+ ctx.fillRect(14, -10 - flick, 4, 6);
+ ctx.fillStyle = '#fffbe0';
+ ctx.fillRect(15, -8 - flick, 2, 3);
+
+ // Animated legs
+ const legOff = Math.sin(stepPhase) * 4;
+ ctx.fillStyle = '#5a3a1e';
+ ctx.fillRect(-6 + legOff, 9, 4, 8);
+ ctx.fillRect(2 - legOff, 9, 4, 8);
+
+ // Royal blue & white cloak
+ ctx.fillStyle = '#1f56b8';
+ ctx.fillRect(-10, -4, 20, 14);
+ ctx.fillStyle = '#e8f1ff';
+ ctx.fillRect(-8, -2, 16, 3);
+
+ // Head & beard
+ ctx.fillStyle = '#f1c29b';
+ ctx.fillRect(-6, -15, 12, 10);
+ ctx.fillStyle = '#3b2818';
+ ctx.fillRect(-5, -8, 10, 5);
+
+ // Brass shield
+ ctx.fillStyle = '#d4af37';
+ ctx.fillRect(-14, -5, 7, 14);
+ ctx.fillStyle = '#f7dc7a';
+ ctx.fillRect(-13, -3, 2, 10);
+
+ ctx.restore();
+ }
+
+ function drawAchMenorah(canvas, unlockedCount, t) {
+ if (!canvas) return;
+ const ctx = canvas.getContext('2d');
+ ctx.imageSmoothingEnabled = false;
+ const S = 4;
+ function px(c, r, w, h, col) {
+ ctx.fillStyle = col;
+ ctx.fillRect(c * S, r * S, w * S, h * S);
+ }
+
+ // Starry night background matching drawRabbiVictory
+ px(0, 0, 72, 24, '#16223d');
+ const stars = [
+ [4, 3, '#b4c8f0'], [9, 8, '#8ca5d2'], [16, 2, '#f7dc7a'],
+ [27, 4, '#a0b9e6'], [44, 3, '#b4c8f0'], [55, 5, '#8ca5d2'],
+ [6, 15, '#a0b9e6'], [66, 14, '#b4c8f0'], [18, 20, '#8ca5d2'],
+ [52, 21, '#a0b9e6'], [11, 4, '#f7dc7a'], [58, 19, '#b4c8f0']
+ ];
+ for (let i = 0; i < stars.length; i++) {
+ px(stars[i][0], stars[i][1], 1, 1, stars[i][2]);
+ }
+
+ const brass = '#d4af37';
+ const hi = '#f7dc7a';
+ const sh = '#8c6d23';
+
+ // Flat stepped base (rows 21-22) & central stem (rows 11-20)
+ px(28, 22, 16, 1, sh);
+ px(29, 22, 14, 1, brass);
+ px(31, 21, 10, 1, brass);
+ px(32, 21, 5, 1, hi);
+ px(35, 11, 2, 10, brass);
+ px(35, 11, 1, 10, hi);
+ px(36, 12, 1, 9, sh);
+
+ // 4 nested symmetric U-shaped arms (left: 11,17,23,29; right: 42,48,54,60)
+ const arms = [
+ { l: 11, r: 60, bot: 19 },
+ { l: 17, r: 54, bot: 17 },
+ { l: 23, r: 48, bot: 15 },
+ { l: 29, r: 42, bot: 13 }
+ ];
+ for (let i = 0; i < arms.length; i++) {
+ const a = arms[i];
+ px(a.l, 12, 1, a.bot - 12, brass);
+ px(a.r, 12, 1, a.bot - 12, brass);
+ px(a.l + 1, a.bot, a.r - a.l - 1, 1, brass);
+ px(a.l + 1, a.bot, Math.floor((a.r - a.l) * 0.4), 1, hi);
+ px(a.r - 2, a.bot, 2, 1, sh);
+ }
+
+ // Center Shamash holder (slightly taller at row 10, always lit)
+ px(34, 10, 1, 1, hi);
+ px(35, 10, 2, 1, brass);
+ px(37, 10, 1, 1, sh);
+ px(35, 5, 1, 5, '#fff3c4');
+ px(36, 5, 1, 5, '#f7dc7a');
+ const shFlick = Math.sin(t * 14) > 0 ? 1 : 0;
+ px(34, 3 - shFlick, 4, 2, '#ff6b1a');
+ px(35, 1 - shFlick, 2, 2, '#ff6b1a');
+ px(35, 3 - shFlick, 2, 2, '#fff59d');
+
+ // 8 achievement candles in 2-step progression (8 x 2 = 16)
+ const cols = [11, 17, 23, 29, 42, 48, 54, 60];
+ for (let i = 0; i < cols.length; i++) {
+ const cx = cols[i];
+ // Brass cup at row 11
+ px(cx - 1, 11, 1, 1, hi);
+ px(cx, 11, 1, 1, brass);
+ px(cx + 1, 11, 1, 1, sh);
+
+ const step = Math.max(0, Math.min(2, unlockedCount - i * 2));
+ if (step >= 1) {
+ // Blocky cream-yellow candle (rows 6..10)
+ px(cx - 1, 6, 1, 5, '#fff3c4');
+ px(cx, 6, 1, 5, '#f7dc7a');
+ px(cx + 1, 6, 1, 5, '#d4af37');
+
+ if (step === 2) {
+ const flick = Math.sin(t * 14 + i * 1.7) > 0 ? 1 : 0;
+ px(cx - 1, 4 - flick, 3, 2, '#ff6b1a');
+ px(cx, 2 - flick, 1, 2, '#ff6b1a');
+ px(cx, 4 - flick, 1, 2, '#fff59d');
+ } else {
+ px(cx, 5, 1, 1, '#222');
+ }
+ }
+ }
+
+ // Tiered Pixel Medal Badge in upper-right corner (unlockedCount >= 4)
+ if (unlockedCount >= 4) {
+ let mBase = '#cd7f32';
+ let mHi = '#e8a866';
+ let mSh = '#8a4f16';
+ let mGem = '#f7dc7a';
+ if (unlockedCount >= 16) {
+ mBase = '#d4af37';
+ mHi = '#fff59d';
+ mSh = '#8c6d23';
+ mGem = '#00e5ff';
+ } else if (unlockedCount >= 12) {
+ mBase = '#d4af37';
+ mHi = '#f7dc7a';
+ mSh = '#8c6d23';
+ mGem = '#fff59d';
+ } else if (unlockedCount >= 8) {
+ mBase = '#b8c4d4';
+ mHi = '#eef5ff';
+ mSh = '#6f7c8c';
+ mGem = '#ffffff';
+ }
+
+ // Crimson ribbons
+ px(64, 8, 2, 3, '#d94343');
+ px(67, 8, 2, 3, '#d94343');
+ px(64, 10, 1, 1, '#992626');
+ px(68, 10, 1, 1, '#992626');
+
+ // Medal body
+ px(64, 2, 5, 1, mHi);
+ px(63, 3, 7, 4, mBase);
+ px(64, 7, 5, 1, mSh);
+ px(64, 3, 2, 2, mHi);
+ px(68, 5, 2, 2, mSh);
+ px(66, 4, 1, 2, mGem);
+
+ // Master Gold+Cyan twinkling sparkles at 16/16
+ if (unlockedCount >= 16) {
+ const sp = Math.floor(t * 6) % 2 === 0;
+ px(62, sp ? 2 : 6, 1, 1, '#00e5ff');
+ px(70, sp ? 6 : 2, 1, 1, '#00e5ff');
+ px(66, sp ? 1 : 9, 1, 1, '#fff59d');
+ }
+ }
+ }
+
+ return { drawDocDreidel, drawRabbiAlert, drawRabbiLoss, drawRabbiVictory, drawWarElephant, drawMaccabee, drawAchMenorah };
+ })();
+
+ /* =========================================================
+ 6. MENORAH UI (Fixed-height CSS scaleY() tubes)
+ ========================================================= */
+ const MenorahUI = (function () {
+ const container = document.getElementById('menorahRow');
+ const slots = [];
+
+ function build(onCandleClick) {
+ container.innerHTML = '';
+ slots.length = 0;
+
+ const order = [0, 1, 2, 3, 'SH', 4, 5, 6, 7];
+ order.forEach((item) => {
+ const el = document.createElement('div');
+ if (item === 'SH') {
+ el.className = 'candle-slot shamash lit';
+ el.innerHTML =
+ '<div class="candle-flame"></div>' +
+ '<div class="candle-tube"><div class="candle-fill"></div></div>' +
+ '<div class="candle-cost">SH</div>';
+ } else {
+ const tier = item <= 1 ? 'burn-tier-1' : item <= 4 ? 'burn-tier-2' : 'burn-tier-3';
+ el.className = 'candle-slot ' + tier;
+ el.innerHTML =
+ '<div class="candle-flame"></div>' +
+ '<div class="candle-tube"><div class="candle-fill"></div></div>' +
+ '<div class="candle-cost">' + CONFIG.CANDLE_COSTS[item] + 'G</div>';
+ el.addEventListener('click', function () {
+ onCandleClick(item);
+ });
+ slots[item] = {
+ el: el,
+ fill: el.querySelector('.candle-fill'),
+ cost: el.querySelector('.candle-cost')
+ };
+ }
+ container.appendChild(el);
+ });
+ }
+
+ function render(candles, burningBrightTimer, gelt) {
+ if (burningBrightTimer > 0) {
+ container.classList.add('burning-bright');
+ } else {
+ container.classList.remove('burning-bright');
+ }
+
+ for (let i = 0; i < candles.length; i++) {
+ const c = candles[i];
+ const s = slots[i];
+ if (!s) continue;
+ const isLit = !!c.lit;
+ const canLight = !isLit && gelt >= CONFIG.CANDLE_COSTS[i];
+ const ratio = isLit ? Math.max(0, Math.min(1, c.oil / 100)) : 0;
+ s.fill.style.transform = 'scaleY(' + ratio.toFixed(3) + ')';
+ s.el.classList.toggle('lit', isLit);
+ s.el.classList.toggle('can-light', canLight);
+ s.el.classList.toggle('low-oil', isLit && c.oil < 25);
+ s.cost.textContent = isLit
+ ? Math.ceil(c.oil) + '%'
+ : CONFIG.CANDLE_COSTS[i] + 'G';
+ }
+ }
+
+ function shakeCandle(idx) {
+ const s = slots[idx];
+ if (!s) return;
+ s.el.classList.remove('gust-shake');
+ void s.el.offsetWidth;
+ s.el.classList.add('gust-shake');
+ setTimeout(() => s.el.classList.remove('gust-shake'), 520);
+ }
+
+ return { build, render, shakeCandle };
+ })();
+
+ /* =========================================================
+ 7. $OIL FAST PLAYER-DRIVEN PUMP & DUMP MARKET SYSTEM
+ ========================================================= */
+ const MarketSystem = (function () {
+ const strip = document.getElementById('marketStrip');
+ const priceEl = document.getElementById('oilPriceEl');
+ const deltaEl = document.getElementById('oilDeltaEl');
+ const sharesEl = document.getElementById('oilSharesEl');
+ const pnlEl = document.getElementById('oilPnlEl');
+ const headlineEl = document.getElementById('oilHeadlineEl');
+ const chartCanvas = document.getElementById('oilChartCanvas');
+ const chartCtx = chartCanvas ? chartCanvas.getContext('2d') : null;
+ const buyBtn = document.getElementById('buyOilBtn');
+ const sellBtn = document.getElementById('sellOilBtn');
+
+ const HEADLINES = {
+ up: [
+ 'TEMPLE LAMP DEMAND UP',
+ 'OLIVE HARVEST RALLY',
+ 'MIRACLE CRUDE SURGE',
+ 'GALILEE PRESSES RUNNING HOT'
+ ],
+ down: [
+ 'GREEK EMBARGO FEARS',
+ 'SELEUCID TARIFF RUMORS',
+ 'SURPLUS AMPHORAE FLOOD',
+ 'TRADERS TAKING PROFITS'
+ ],
+ flat: [
+ 'CALM OLIVE GROVES',
+ 'STEADY TEMPLE SUPPLY',
+ 'JERUSALEM EXCHANGE FLAT'
+ ]
+ };
+
+ let startPrice = 12.0;
+ let price = 12.0;
+ let prevPrice = 12.0;
+ let shares = 0;
+ let avgCost = 0;
+ let bestTradeProfit = 0;
+ let tickTimer = 0;
+ let tickCount = 0;
+ let history = [];
+ let headline = 'CALM OLIVE GROVES';
+ let lastSyncedGelt = -1;
+ let chartDirty = true;
+
+ function calcBuyPlan(gelt) {
+ const investable = Math.max(0, gelt - CONFIG.MARKET_LIQUID_FLOOR);
+ const budget = Math.max(
+ Math.min(investable, Math.ceil(price)),
+ Math.floor(investable * 0.45)
+ );
+ const qty = Math.floor(budget / price);
+ const cost = Math.round(qty * price);
+ return { qty, cost };
+ }
+
+ function reset() {
+ startPrice = 12.0;
+ price = 12.0;
+ prevPrice = 12.0;
+ shares = 0;
+ avgCost = 0;
+ bestTradeProfit = 0;
+ tickTimer = 0;
+ tickCount = 0;
+ lastSyncedGelt = -1;
+ history = [];
+ let seed = 12.0;
+ for (let i = 0; i < 32; i++) {
+ seed = Math.max(6, Math.min(20, seed + (Math.random() - 0.5) * 0.95));
+ history.push(seed);
+ }
+ history[history.length - 1] = price;
+ headline = 'CALM OLIVE GROVES';
+ chartDirty = true;
+ render(CONFIG.START_GELT);
+ }
+
+ function pulse(cls) {
+ strip.classList.remove('pulse-buy', 'pulse-sell', 'pulse-dip');
+ void strip.offsetWidth;
+ strip.classList.add(cls);
+ setTimeout(() => strip.classList.remove(cls), 220);
+ }
+
+ function update(dt, donutCount, gelt) {
+ tickTimer += dt;
+ if (tickTimer >= 1.5) {
+ tickTimer = 0;
+ tickCount++;
+ prevPrice = price;
+ const drift = (14.0 - price) * 0.04;
+ const noise = (Math.random() - 0.5) * 1.4;
+ const donutDrag = (donutCount || 0) * CONFIG.MARKET_DONUT_DRAG;
+ price = Math.max(
+ CONFIG.MARKET_MIN_PRICE,
+ Math.min(CONFIG.MARKET_MAX_PRICE, price + drift + noise + donutDrag)
+ );
+ history.push(price);
+ if (history.length > 32) history.shift();
+ chartDirty = true;
+
+ if ((donutCount || 0) > 0 && tickCount % 2 === 0) {
+ headline = 'GREEK EMBARGO FEARS';
+ } else if (tickCount % 3 === 0) {
+ const delta = price - prevPrice;
+ const pool = delta > 0.35 ? HEADLINES.up : delta < -0.35 ? HEADLINES.down : HEADLINES.flat;
+ headline = pool[Math.floor(Math.random() * pool.length)];
+ }
+ render(gelt);
+ }
+ }
+
+ function nudgePrice(delta, customHeadline, pulseCls, gelt) {
+ prevPrice = price;
+ price = Math.max(
+ CONFIG.MARKET_MIN_PRICE,
+ Math.min(CONFIG.MARKET_MAX_PRICE, price + delta)
+ );
+ history.push(price);
+ if (history.length > 32) history.shift();
+ chartDirty = true;
+ if (customHeadline) headline = customHeadline;
+ if (pulseCls) pulse(pulseCls);
+ render(gelt);
+ }
+
+ function nudgePercent(pct, customHeadline, pulseCls, gelt) {
+ nudgePrice(price * pct, customHeadline, pulseCls, gelt);
+ }
+
+ function buy(state, onMsg) {
+ const plan = calcBuyPlan(state.gelt);
+ if (plan.qty <= 0) {
+ if (onMsg) onMsg('Need >' + CONFIG.MARKET_LIQUID_FLOOR + 'G spare to Buy');
+ return;
+ }
+ const totalCostPrev = shares * avgCost;
+ const newShares = shares + plan.qty;
+ avgCost = (totalCostPrev + plan.qty * price) / newShares;
+ shares = newShares;
+ state.gelt = Math.max(0, state.gelt - plan.cost);
+ chartDirty = true;
+ AudioEngine.playCashRegister('buy', false);
+ pulse('pulse-buy');
+ headline = 'BOUGHT ' + plan.qty + ' $OIL @ ' + price.toFixed(1) + 'G';
+ render(state.gelt);
+ }
+ function sellAll(state, onBigProfit, onBadTrade, onAnyTrade) {
+ if (shares <= 0) return;
+ const gross = Math.round(shares * price);
+ const costBasis = Math.round(shares * avgCost);
+ const profit = gross - costBasis;
+ if (profit > bestTradeProfit) bestTradeProfit = profit;
+ state.gelt += gross;
+ shares = 0;
+ avgCost = 0;
+ chartDirty = true;
+ AudioEngine.playCashRegister('sell', profit > 0);
+ pulse('pulse-sell');
+ headline = profit >= 0 ? 'SOLD $OIL! +' + profit + 'G PROFIT' : 'SOLD $OIL (' + profit + 'G)';
+ if (onAnyTrade) onAnyTrade(profit);
+ if (profit >= 20 && onBigProfit) {
+ onBigProfit(profit);
+ }
+ if (profit <= -50 && onBadTrade) {
+ onBadTrade(profit);
+ }
+ render(state.gelt);
+ }
+
+ function getEquity() {
+ return shares > 0 ? Math.round(shares * price) : 0;
+ }
+
+ function getBestTradeProfit() {
+ return bestTradeProfit;
+ }
+
+ function drawChart() {
+ if (!chartCtx || history.length < 2) return;
+ const w = chartCanvas.width;
+ const h = chartCanvas.height;
+ chartCtx.clearRect(0, 0, w, h);
+
+ chartCtx.strokeStyle = 'rgba(212, 175, 55, 0.13)';
+ chartCtx.lineWidth = 1;
+ for (let g = 1; g <= 2; g++) {
+ const gy = Math.round((h / 3) * g) + 0.5;
+ chartCtx.beginPath();
+ chartCtx.moveTo(0, gy);
+ chartCtx.lineTo(w, gy);
+ chartCtx.stroke();
+ }
+
+ let minP = Math.min.apply(null, history);
+ let maxP = Math.max.apply(null, history);
+ if (shares > 0 && avgCost > 0) {
+ minP = Math.min(minP, avgCost * 0.96);
+ maxP = Math.max(maxP, avgCost * 1.04);
+ }
+ if (maxP - minP < 2) { minP -= 1; maxP += 1; }
+ const pad = 4;
+ const mapX = (i) => (i / (history.length - 1)) * (w - 4) + 2;
+ const mapY = (v) => h - pad - ((v - minP) / (maxP - minP)) * (h - pad * 2);
+
+ const trend = history[history.length - 1] - history[0];
+ const lineCol = trend > 0.25 ? '#5ee389' : trend < -0.25 ? '#ff6b6b' : '#f5b942';
+ const fillTop =
+ trend > 0.25 ? 'rgba(94, 227, 137, 0.28)' :
+ trend < -0.25 ? 'rgba(255, 107, 107, 0.28)' :
+ 'rgba(245, 185, 66, 0.26)';
+
+ const grad = chartCtx.createLinearGradient(0, 0, 0, h);
+ grad.addColorStop(0, fillTop);
+ grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+ chartCtx.beginPath();
+ chartCtx.moveTo(mapX(0), h);
+ for (let i = 0; i < history.length; i++) {
+ chartCtx.lineTo(mapX(i), mapY(history[i]));
+ }
+ chartCtx.lineTo(mapX(history.length - 1), h);
+ chartCtx.closePath();
+ chartCtx.fillStyle = grad;
+ chartCtx.fill();
+
+ // Dashed gold AVG COST reference line whenever shares > 0
+ if (shares > 0 && avgCost > 0) {
+ const ay = mapY(avgCost);
+ chartCtx.save();
+ chartCtx.setLineDash([4, 3]);
+ chartCtx.strokeStyle = '#f7dc7a';
+ chartCtx.lineWidth = 1.25;
+ chartCtx.beginPath();
+ chartCtx.moveTo(0, ay);
+ chartCtx.lineTo(w, ay);
+ chartCtx.stroke();
+ chartCtx.font = '800 8px ui-monospace, monospace';
+ chartCtx.fillStyle = '#f7dc7a';
+ chartCtx.textAlign = 'right';
+ chartCtx.fillText('AVG ' + avgCost.toFixed(1), w - 3, Math.max(9, ay - 2));
+ chartCtx.restore();
+ }
+
+ chartCtx.beginPath();
+ for (let i = 0; i < history.length; i++) {
+ if (i === 0) chartCtx.moveTo(mapX(i), mapY(history[i]));
+ else chartCtx.lineTo(mapX(i), mapY(history[i]));
+ }
+ chartCtx.strokeStyle = lineCol;
+ chartCtx.lineWidth = 1.65;
+ chartCtx.stroke();
+ }
+
+ function updateButtons(gelt) {
+ const plan = calcBuyPlan(gelt);
+ if (buyBtn) {
+ if (plan.qty > 0) {
+ const isDip = price <= 10.5;
+ buyBtn.textContent = (isDip ? 'BUY DIP ' : 'BUY ') + plan.qty + ' (-' + plan.cost + 'G)';
+ buyBtn.classList.toggle('dip-ready', isDip);
+ buyBtn.classList.remove('disabled-btn');
+ } else {
+ buyBtn.textContent = 'BUY (KEEP ' + CONFIG.MARKET_LIQUID_FLOOR + 'G)';
+ buyBtn.classList.remove('dip-ready');
+ buyBtn.classList.add('disabled-btn');
+ }
+ }
+
+ if (sellBtn) {
+ if (shares > 0) {
+ const gross = Math.round(shares * price);
+ const profit = gross - Math.round(shares * avgCost);
+ if (profit > 0) {
+ sellBtn.textContent = 'SELL (+' + profit + 'G)';
+ sellBtn.classList.add('profit');
+ } else {
+ sellBtn.textContent = 'SELL (' + profit + 'G)';
+ sellBtn.classList.remove('profit');
+ }
+ sellBtn.classList.remove('disabled-btn');
+ } else {
+ sellBtn.textContent = 'SELL 0G';
+ sellBtn.classList.remove('profit');
+ sellBtn.classList.add('disabled-btn');
+ }
+ }
+ }
+
+ // Lightweight per-frame button sync (only touches DOM when gelt changes; never redraws canvas)
+ function syncButtons(gelt) {
+ const rounded = Math.round(gelt);
+ if (rounded === lastSyncedGelt) return;
+ lastSyncedGelt = rounded;
+ updateButtons(gelt);
+ }
+
+ function render(gelt) {
+ const currentGelt = gelt !== undefined ? gelt : Math.max(0, lastSyncedGelt);
+ lastSyncedGelt = Math.round(currentGelt);
+
+ const arrow = price > prevPrice + 0.05 ? '▲' : price < prevPrice - 0.05 ? '▼' : '•';
+ priceEl.textContent = '$OIL ' + price.toFixed(1) + 'G ' + arrow;
+ sharesEl.textContent = 'SHARES: ' + shares;
+
+ const runPct = startPrice > 0 ? ((price - startPrice) / startPrice) * 100 : 0;
+ if (deltaEl) {
+ deltaEl.textContent = (runPct >= 0 ? '+' : '') + runPct.toFixed(1) + '%';
+ deltaEl.className = 'market-delta ' + (runPct > 0.2 ? 'up' : runPct < -0.2 ? 'down' : '');
+ }
+
+ if (shares > 0) {
+ const profit = Math.round(shares * price) - Math.round(shares * avgCost);
+ pnlEl.textContent = 'P&L: ' + (profit >= 0 ? '+' : '') + profit + 'G';
+ pnlEl.className = 'market-pnl ' + (profit > 0 ? 'up' : profit < 0 ? 'down' : 'flat');
+ } else {
+ pnlEl.textContent = 'P&L: 0G';
+ pnlEl.className = 'market-pnl flat';
+ }
+
+ updateButtons(currentGelt);
+
+ if (headlineEl) {
+ headlineEl.textContent = 'NEWS: ' + headline;
+ }
+ if (chartDirty) {
+ drawChart();
+ chartDirty = false;
+ }
+ }
+
+ return { reset, update, nudgePrice, nudgePercent, buy, sellAll, getEquity, getBestTradeProfit, syncButtons, render };
+ })();
+
+ /* =========================================================
+ 8. RENDERER (Procedural Felt, 3D Dreidels, Pixel Chaos)
+ ========================================================= */
+ const Renderer = (function () {
+ let feltPattern = null;
+
+ function ensureFeltPattern(ctx) {
+ if (feltPattern) return feltPattern;
+ const off = document.createElement('canvas');
+ off.width = 128;
+ off.height = 128;
+ const octx = off.getContext('2d');
+ octx.fillStyle = '#185435';
+ octx.fillRect(0, 0, 128, 128);
+ for (let y = 0; y < 128; y += 2) {
+ for (let x = 0; x < 128; x += 2) {
+ const n = (Math.random() - 0.5) * 14;
+ const r = Math.max(0, Math.min(255, 24 + n));
+ const g = Math.max(0, Math.min(255, 84 + n * 1.2));
+ const b = Math.max(0, Math.min(255, 53 + n));
+ octx.fillStyle = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+ octx.fillRect(x, y, 2, 2);
+ }
+ }
+ octx.strokeStyle = 'rgba(255,255,255,0.025)';
+ octx.lineWidth = 1;
+ for (let i = -128; i < 256; i += 8) {
+ octx.beginPath();
+ octx.moveTo(i, 0);
+ octx.lineTo(i + 128, 128);
+ octx.stroke();
+ }
+ feltPattern = ctx.createPattern(off, 'repeat');
+ return feltPattern;
+ }
+
+ function drawShinPockets(ctx, pockets) {
+ for (let i = 0; i < pockets.length; i++) {
+ const p = pockets[i];
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(p.x, p.y, p.r + 4, 0, Math.PI * 2);
+ ctx.fillStyle = '#2d1414';
+ ctx.fill();
+ ctx.lineWidth = 2;
+ ctx.strokeStyle = '#c78c2e';
+ ctx.stroke();
+
+ const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r);
+ g.addColorStop(0, '#040504');
+ g.addColorStop(0.75, '#0b0c0b');
+ g.addColorStop(1, '#261313');
+ ctx.beginPath();
+ ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+ ctx.fillStyle = g;
+ ctx.fill();
+
+ ctx.font = '700 13px Georgia, serif';
+ ctx.textAlign = 'center';
+ ctx.textBaseline = 'middle';
+ ctx.fillStyle = 'rgba(225, 110, 90, 0.72)';
+ ctx.fillText('ש', p.x, p.y + 1);
+ ctx.restore();
+ }
+ }
+
+ function drawHardware(ctx, state) {
+ for (let i = 0; i < state.rails.length; i++) {
+ const rl = state.rails[i];
+ ctx.save();
+ ctx.lineCap = 'round';
+ ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+ ctx.lineWidth = 8;
+ ctx.beginPath();
+ ctx.moveTo(rl.x1 + 3, rl.y1 + 4);
+ ctx.lineTo(rl.x2 + 3, rl.y2 + 4);
+ ctx.stroke();
+
+ ctx.strokeStyle = '#c79c32';
+ ctx.lineWidth = 6;
+ ctx.beginPath();
+ ctx.moveTo(rl.x1, rl.y1);
+ ctx.lineTo(rl.x2, rl.y2);
+ ctx.stroke();
+
+ ctx.strokeStyle = '#fff0b3';
+ ctx.lineWidth = 1.6;
+ ctx.beginPath();
+ ctx.moveTo(rl.x1, rl.y1 - 1);
+ ctx.lineTo(rl.x2, rl.y2 - 1);
+ ctx.stroke();
+ ctx.restore();
+ }
+
+ for (let i = 0; i < state.pegs.length; i++) {
+ const pg = state.pegs[i];
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(pg.x + 2, pg.y + 3, pg.r, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.4)';
+ ctx.fill();
+
+ const g = ctx.createRadialGradient(pg.x - 2, pg.y - 2, 1, pg.x, pg.y, pg.r);
+ g.addColorStop(0, '#fff5cc');
+ g.addColorStop(0.55, '#c99c2e');
+ g.addColorStop(1, '#5e440d');
+ ctx.beginPath();
+ ctx.arc(pg.x, pg.y, pg.r, 0, Math.PI * 2);
+ ctx.fillStyle = g;
+ ctx.fill();
+ ctx.restore();
+ }
+
+ const ow = state.oilWell;
+ const wellRatio = Math.max(0, Math.min(1, (ow.level !== undefined ? ow.level : 100) / CONFIG.OIL_WELL_MAX));
+ const wellReady = (ow.level !== undefined ? ow.level : 100) >= CONFIG.OIL_WELL_HIT_COST;
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(ow.x + 3, ow.y + 4, ow.r + 2, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.4)';
+ ctx.fill();
+ ctx.beginPath();
+ ctx.arc(ow.x, ow.y, ow.r + 2, 0, Math.PI * 2);
+ ctx.fillStyle = '#5c4616';
+ ctx.fill();
+ ctx.beginPath();
+ ctx.arc(ow.x, ow.y, ow.r + 2, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * wellRatio);
+ ctx.strokeStyle = wellReady ? '#f7dc7a' : 'rgba(217, 130, 80, 0.72)';
+ ctx.lineWidth = 3;
+ ctx.stroke();
+ const og = ctx.createRadialGradient(ow.x - 4, ow.y - 4, 2, ow.x, ow.y, ow.r - 2);
+ og.addColorStop(0, wellReady ? '#ffe484' : '#8a6b3e');
+ og.addColorStop(0.55, wellReady ? '#d48d1c' : '#573c17');
+ og.addColorStop(1, '#2f1c03');
+ ctx.beginPath();
+ ctx.arc(ow.x, ow.y, ow.r - 2, 0, Math.PI * 2);
+ ctx.fillStyle = og;
+ ctx.fill();
+ if (ow.pulse > 0) {
+ ctx.beginPath();
+ ctx.arc(ow.x, ow.y, ow.r * (1.0 - ow.pulse * 0.5), 0, Math.PI * 2);
+ ctx.strokeStyle = 'rgba(255, 244, 180, ' + ow.pulse.toFixed(2) + ')';
+ ctx.lineWidth = 2;
+ ctx.stroke();
+ }
+ ctx.font = '700 8px ui-monospace, monospace';
+ ctx.fillStyle = wellReady ? 'rgba(255, 248, 220, 0.85)' : 'rgba(220, 205, 185, 0.55)';
+ ctx.textAlign = 'center';
+ ctx.textBaseline = 'middle';
+ ctx.fillText('OIL', ow.x, ow.y);
+ ctx.restore();
+
+ const bl = state.bell;
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(bl.x + 3, bl.y + 4, bl.r, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.45)';
+ ctx.fill();
+
+ const bg = ctx.createRadialGradient(bl.x - 5, bl.y - 5, 2, bl.x, bl.y, bl.r);
+ bg.addColorStop(0, '#fff7cc');
+ bg.addColorStop(0.45, '#ddb43d');
+ bg.addColorStop(0.85, '#8a6617');
+ bg.addColorStop(1, '#4a3509');
+ ctx.beginPath();
+ ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2);
+ ctx.fillStyle = bg;
+ ctx.fill();
+ ctx.beginPath();
+ ctx.arc(bl.x, bl.y, 5, 0, Math.PI * 2);
+ ctx.fillStyle = '#332408';
+ ctx.fill();
+ ctx.beginPath();
+ ctx.arc(bl.x - 1, bl.y - 1, 3.2, 0, Math.PI * 2);
+ ctx.fillStyle = '#ffe999';
+ ctx.fill();
+ if (state.bellMultTimer > 0) {
+ const bellRatio = Math.max(0, Math.min(1, state.bellMultTimer / CONFIG.BELL_DURATION));
+ ctx.beginPath();
+ ctx.arc(bl.x, bl.y, bl.r + 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * bellRatio);
+ ctx.strokeStyle = '#f7dc7a';
+ ctx.lineWidth = 2.5;
+ ctx.stroke();
+ } else if (state.bellCd > 0) {
+ const cdRatio = Math.max(0, Math.min(1, 1 - state.bellCd / CONFIG.BELL_COOLDOWN));
+ ctx.beginPath();
+ ctx.arc(bl.x, bl.y, bl.r + 4, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * cdRatio);
+ ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+ ctx.lineWidth = 2;
+ ctx.stroke();
+ }
+ ctx.restore();
+
+ for (let i = 0; i < state.bumpers.length; i++) {
+ const b = state.bumpers[i];
+ const scale = 1 + b.flash * 0.12;
+ ctx.save();
+ ctx.translate(b.x, b.y);
+ ctx.scale(scale, scale);
+
+ ctx.beginPath();
+ ctx.arc(3, 4, b.r, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.45)';
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+ ctx.fillStyle = '#241c17';
+ ctx.fill();
+
+ const cg = ctx.createRadialGradient(-4, -4, 2, 0, 0, b.r - 3);
+ cg.addColorStop(0, b.flash > 0.2 ? '#fff4cc' : '#f2c85b');
+ cg.addColorStop(0.6, '#b53b2e');
+ cg.addColorStop(1, '#5e1711');
+ ctx.beginPath();
+ ctx.arc(0, 0, b.r - 3, 0, Math.PI * 2);
+ ctx.fillStyle = cg;
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.arc(0, 0, b.r - 6, -Math.PI * 0.85, -Math.PI * 0.2);
+ ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+ ctx.lineWidth = 2;
+ ctx.stroke();
+ ctx.restore();
+ }
+ }
+
+ function drawTrails(ctx, state) {
+ for (let i = 0; i < state.oilSlicks.length; i++) {
+ const s = state.oilSlicks[i];
+ const a = Math.min(0.45, (s.life / CONFIG.OIL_SLICK_LIFE) * 0.45);
+ ctx.beginPath();
+ ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(245, 195, 66, ' + a.toFixed(3) + ')';
+ ctx.fill();
+ }
+ for (let i = 0; i < state.jellyTrails.length; i++) {
+ const j = state.jellyTrails[i];
+ const a = Math.min(0.52, (j.life / CONFIG.JELLY_TRAIL_LIFE) * 0.52);
+ ctx.beginPath();
+ ctx.arc(j.x, j.y, j.r, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(186, 26, 72, ' + a.toFixed(3) + ')';
+ ctx.fill();
+ }
+ }
+
+ function drawDreidel(ctx, d) {
+ ctx.save();
+
+ let wobX = 0;
+ let wobY = 0;
+ let tiltAngle = d.angle;
+ if (d.isWobbling) {
+ const p = d.wobbleProgress;
+ const amp = (d.type === 'fleck' ? 0.9 : 1.4) + p * (d.type === 'fleck' ? 1.8 : 3.2);
+ wobX = Math.cos(d.wobblePhase) * amp;
+ wobY = Math.sin(d.wobblePhase) * amp * 0.72;
+ tiltAngle = d.angle + Math.sin(d.wobblePhase * 0.5) * 0.14;
+ }
+
+ const cx = d.x + wobX;
+ const cy = d.y + wobY;
+ const r = d.r;
+ const isCrystal = d.type === 'glass' || d.type === 'shard' || d.type === 'fleck';
+
+ ctx.beginPath();
+ ctx.arc(cx + 4 + wobX * 0.4, cy + 5 + wobY * 0.4, r * 0.96, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.34)';
+ ctx.fill();
+ ctx.beginPath();
+ ctx.arc(cx + 1.5, cy + 2, r * 0.88, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.28)';
+ ctx.fill();
+
+ if (!d.isWobbling && Math.abs(d.spinVel) > 6) {
+ ctx.save();
+ ctx.translate(cx, cy);
+ ctx.rotate(d.angle);
+ ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+ ctx.lineWidth = d.type === 'fleck' ? 1 : 1.5;
+ ctx.beginPath();
+ ctx.arc(0, 0, r + 2, 0, Math.PI * 0.65);
+ ctx.stroke();
+ ctx.beginPath();
+ ctx.arc(0, 0, r + 2, Math.PI, Math.PI * 1.65);
+ ctx.stroke();
+ ctx.restore();
+ }
+
+ ctx.save();
+ ctx.translate(cx, cy);
+ ctx.rotate(tiltAngle);
+
+ const half = r * 0.86;
+ const cr = d.type === 'fleck' ? 2 : 4;
+ ctx.beginPath();
+ ctx.moveTo(-half + cr, -half);
+ ctx.lineTo(half - cr, -half);
+ ctx.quadraticCurveTo(half, -half, half, -half + cr);
+ ctx.lineTo(half, half - cr);
+ ctx.quadraticCurveTo(half, half, half - cr, half);
+ ctx.lineTo(-half + cr, half);
+ ctx.quadraticCurveTo(-half, half, -half, half - cr);
+ ctx.lineTo(-half, -half + cr);
+ ctx.quadraticCurveTo(-half, -half, -half + cr, -half);
+ ctx.closePath();
+
+ if (d.type === 'plastic') {
+ const g = ctx.createLinearGradient(-half, -half, half, half);
+ g.addColorStop(0, '#5a9be8');
+ g.addColorStop(0.5, '#2b6cb8');
+ g.addColorStop(1, '#194378');
+ ctx.fillStyle = g;
+ ctx.fill();
+ ctx.lineWidth = 1.4;
+ ctx.strokeStyle = 'rgba(180,220,255,0.55)';
+ ctx.stroke();
+ } else if (d.type === 'brass') {
+ const g = ctx.createLinearGradient(-half, -half, half, half);
+ g.addColorStop(0, '#fae08a');
+ g.addColorStop(0.45, '#c7972a');
+ g.addColorStop(1, '#6e4d0e');
+ ctx.fillStyle = g;
+ ctx.fill();
+ ctx.lineWidth = 1.6;
+ ctx.strokeStyle = '#fff0b3';
+ ctx.stroke();
+ } else if (isCrystal) {
+ const g = ctx.createLinearGradient(-half, -half, half, half);
+ g.addColorStop(0, d.type === 'fleck' ? 'rgba(250, 255, 255, 0.94)' : d.type === 'shard' ? 'rgba(240, 252, 255, 0.85)' : 'rgba(235, 250, 255, 0.78)');
+ g.addColorStop(0.5, d.type === 'fleck' ? 'rgba(165, 238, 255, 0.72)' : d.type === 'shard' ? 'rgba(140, 218, 245, 0.52)' : 'rgba(155, 222, 240, 0.45)');
+ g.addColorStop(1, d.type === 'fleck' ? 'rgba(105, 195, 230, 0.85)' : d.type === 'shard' ? 'rgba(85, 165, 200, 0.72)' : 'rgba(95, 170, 200, 0.65)');
+ ctx.fillStyle = g;
+ ctx.fill();
+ ctx.lineWidth = d.type === 'fleck' ? 1.1 : d.type === 'shard' ? 1.3 : 1.5;
+ ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+ ctx.stroke();
+ } else {
+ const g = ctx.createLinearGradient(-half, -half, half, half);
+ g.addColorStop(0, '#a87d3e');
+ g.addColorStop(0.5, '#6e4c1d');
+ g.addColorStop(1, '#3d280b');
+ ctx.fillStyle = g;
+ ctx.fill();
+ ctx.lineWidth = 1.5;
+ ctx.strokeStyle = '#d9a94e';
+ ctx.stroke();
+ }
+
+ if (d.type !== 'fleck') {
+ ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+ ctx.lineWidth = 1;
+ ctx.strokeRect(-half + 3, -half + 3, (half - 3) * 2, (half - 3) * 2);
+ }
+
+ if (!d.isWobbling) {
+ ctx.beginPath();
+ ctx.arc(1.5, 2, r * 0.28, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.35)';
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+ ctx.fillStyle =
+ d.type === 'brass' ? '#fff0b8' :
+ isCrystal ? 'rgba(255,255,255,0.92)' :
+ d.type === 'oil' ? '#c99b4a' : '#8ec2ff';
+ ctx.fill();
+ } else {
+ ctx.rotate(-tiltAngle);
+ const fontSize = d.type === 'fleck' ? 10 : Math.round(r * 1.05);
+ ctx.font = '700 ' + fontSize + 'px Georgia, "Times New Roman", serif';
+ ctx.textAlign = 'center';
+ ctx.textBaseline = 'middle';
+ const ch = d.displayLetter || 'נ';
+ if (d.type === 'brass') {
+ ctx.fillStyle = 'rgba(255, 245, 195, 0.65)';
+ ctx.fillText(ch, 0.8, 1.8);
+ ctx.fillStyle = '#4a3106';
+ ctx.fillText(ch, 0, 1);
+ } else if (isCrystal) {
+ ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+ ctx.fillText(ch, 0, 1);
+ } else if (d.type === 'oil') {
+ ctx.fillStyle = '#291704';
+ ctx.fillText(ch, 0, 1);
+ } else {
+ ctx.fillStyle = '#0e2340';
+ ctx.fillText(ch, 0, 1);
+ }
+ }
+
+ ctx.restore();
+ ctx.restore();
+ }
+
+ function drawDonut(ctx, dn) {
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(dn.x + 3, dn.y + 4, dn.r, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(0,0,0,0.42)';
+ ctx.fill();
+
+ const g = ctx.createRadialGradient(dn.x - 4, dn.y - 4, 2, dn.x, dn.y, dn.r);
+ g.addColorStop(0, '#f3d19c');
+ g.addColorStop(0.65, '#c98838');
+ g.addColorStop(1, '#7a4914');
+ ctx.beginPath();
+ ctx.arc(dn.x, dn.y, dn.r, 0, Math.PI * 2);
+ ctx.fillStyle = g;
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.arc(dn.x, dn.y, dn.r * 0.78, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(255, 252, 245, 0.55)';
+ ctx.fill();
+
+ ctx.beginPath();
+ ctx.arc(dn.x, dn.y, dn.r * 0.34, 0, Math.PI * 2);
+ ctx.fillStyle = '#c91c4b';
+ ctx.fill();
+ ctx.beginPath();
+ ctx.arc(dn.x - 1.5, dn.y - 1.5, dn.r * 0.12, 0, Math.PI * 2);
+ ctx.fillStyle = 'rgba(255, 210, 225, 0.75)';
+ ctx.fill();
+
+ if (dn.age > CONFIG.DONUT_MAX_AGE * 0.65) {
+ ctx.beginPath();
+ ctx.arc(dn.x, dn.y, dn.r + 3, 0, Math.PI * 2);
+ ctx.strokeStyle = 'rgba(255, 80, 80, 0.85)';
+ ctx.lineWidth = 2;
+ ctx.stroke();
+ }
+ ctx.restore();
+ }
+
+ function draw(ctx, width, height, state) {
+ ctx.fillStyle = ensureFeltPattern(ctx);
+ ctx.fillRect(0, 0, width, height);
+
+ const lamp = ctx.createRadialGradient(
+ width * 0.5, height * 0.45, width * 0.08,
+ width * 0.5, height * 0.5, Math.max(width, height) * 0.72
+ );
+ lamp.addColorStop(0, 'rgba(255, 244, 198, 0.14)');
+ lamp.addColorStop(0.55, 'rgba(0, 0, 0, 0.02)');
+ lamp.addColorStop(1, 'rgba(0, 0, 0, 0.52)');
+ ctx.fillStyle = lamp;
+ ctx.fillRect(0, 0, width, height);
+
+ const railGradT = ctx.createLinearGradient(0, 0, 0, 14);
+ railGradT.addColorStop(0, 'rgba(0,0,0,0.48)');
+ railGradT.addColorStop(1, 'rgba(0,0,0,0)');
+ ctx.fillStyle = railGradT;
+ ctx.fillRect(0, 0, width, 14);
+
+ const railGradB = ctx.createLinearGradient(0, height - 14, 0, height);
+ railGradB.addColorStop(0, 'rgba(0,0,0,0)');
+ railGradB.addColorStop(1, 'rgba(0,0,0,0.48)');
+ ctx.fillStyle = railGradB;
+ ctx.fillRect(0, height - 14, width, 14);
+
+ ctx.save();
+ ctx.textAlign = 'center';
+ ctx.textBaseline = 'middle';
+ ctx.font = '700 11px ui-monospace, monospace';
+ ctx.fillStyle = 'rgba(212, 175, 55, 0.24)';
+ ctx.fillText('CENTRAL POT', width * 0.5, height * 0.5 - 16);
+ ctx.font = '700 34px Georgia, serif';
+ ctx.fillStyle = 'rgba(212, 175, 55, 0.22)';
+ ctx.fillText(Math.round(state.pot) + 'G', width * 0.5, height * 0.5 + 12);
+ ctx.restore();
+
+ drawTrails(ctx, state);
+ drawShinPockets(ctx, state.pockets);
+ drawHardware(ctx, state);
+
+ for (let i = 0; i < state.shockwaves.length; i++) {
+ const sw = state.shockwaves[i];
+ ctx.beginPath();
+ ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+ ctx.strokeStyle = sw.color.replace('ALPHA', sw.alpha.toFixed(2));
+ ctx.lineWidth = 2.5;
+ ctx.stroke();
+ }
+
+ for (let i = 0; i < state.droplets.length; i++) {
+ const dr = state.droplets[i];
+ ctx.beginPath();
+ ctx.arc(dr.x, dr.y, 4, 0, Math.PI * 2);
+ ctx.fillStyle = '#ffd659';
+ ctx.fill();
+ }
+
+ for (let i = 0; i < state.donuts.length; i++) {
+ drawDonut(ctx, state.donuts[i]);
+ }
+
+ for (let i = 0; i < state.dreidels.length; i++) {
+ drawDreidel(ctx, state.dreidels[i]);
+ }
+
+ if (state.aim.active) {
+ const a = state.aim;
+ ctx.save();
+ ctx.beginPath();
+ ctx.arc(a.sx, a.sy, 14, 0, Math.PI * 2);
+ ctx.strokeStyle = 'rgba(247, 220, 122, 0.75)';
+ ctx.lineWidth = 2;
+ ctx.stroke();
+
+ const dx = a.sx - a.cx;
+ const dy = a.sy - a.cy;
+ const dist = Math.min(130, Math.hypot(dx, dy));
+ const ang = Math.atan2(dy, dx);
+ ctx.setLineDash([5, 5]);
+ ctx.strokeStyle = 'rgba(255, 240, 180, 0.85)';
+ ctx.lineWidth = 2.5;
+ ctx.beginPath();
+ ctx.moveTo(a.sx, a.sy);
+ ctx.lineTo(a.sx + Math.cos(ang) * dist * 1.15, a.sy + Math.sin(ang) * dist * 1.15);
+ ctx.stroke();
+ ctx.restore();
+ }
+
+ for (let i = 0; i < state.particles.length; i++) {
+ const pt = state.particles[i];
+ ctx.fillStyle = pt.color;
+ ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+ if (pt.pixel) {
+ ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+ } else {
+ ctx.beginPath();
+ ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+ ctx.fill();
+ }
+ }
+ ctx.globalAlpha = 1;
+
+ if (state.maccabees && state.maccabees.length > 0) {
+ for (let i = 0; i < state.maccabees.length; i++) {
+ const m = state.maccabees[i];
+ PixelSprites.drawMaccabee(ctx, m.x, m.y, m.phase);
+ }
+ }
+
+ if (state.elephants.length > 0) {
+ for (let i = 0; i < state.elephants.length; i++) {
+ const el = state.elephants[i];
+ PixelSprites.drawWarElephant(ctx, el.x, el.y, el.phase);
+ }
+ }
+
+ for (let i = 0; i < state.floaters.length; i++) {
+ const fl = state.floaters[i];
+ ctx.save();
+ ctx.globalAlpha = Math.max(0, Math.min(1, fl.life / fl.maxLife));
+ ctx.font = '800 12px ui-monospace, monospace';
+ ctx.textAlign = 'center';
+ ctx.fillStyle = '#000';
+ ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+ ctx.fillStyle = fl.color;
+ ctx.fillText(fl.text, fl.x, fl.y);
+ ctx.restore();
+ }
+ }
+
+ return { draw };
+ })();
+
+ /* =========================================================
+ 9. GAME ENGINE & PHYSICS SYSTEM
+ ========================================================= */
+ const GameEngine = (function () {
+ const canvas = document.getElementById('gameCanvas');
+ const ctx = canvas.getContext('2d');
+
+ const geltVal = document.getElementById('geltVal');
+ const potVal = document.getElementById('potVal');
+ const multVal = document.getElementById('multVal');
+ const donutBadge = document.getElementById('donutBadge');
+ const donutVal = document.getElementById('donutVal');
+ const comboSlotsEl = document.getElementById('comboSlots').children;
+ const comboHintEl = document.getElementById('comboHint');
+ const diagnosisToast = document.getElementById('diagnosisToast');
+ const diagRecord = document.getElementById('diagRecord');
+ const rabbiToast = document.getElementById('rabbiToast');
+ const rabbiToastMsg = document.getElementById('rabbiToastMsg');
+ const rabbiToastSub = document.getElementById('rabbiToastSub');
+ const eventBanner = document.getElementById('eventBanner');
+ const dreidelBtns = Array.from(document.querySelectorAll('.dreidel-btn'));
+ const winOverlay = document.getElementById('winOverlay');
+ const loseOverlay = document.getElementById('loseOverlay');
+ const winStats = document.getElementById('winStats');
+ const loseStats = document.getElementById('loseStats');
+ const achBtn = document.getElementById('achBtn');
+ const achOverlay = document.getElementById('achOverlay');
+ const achList = document.getElementById('achList');
+ const achCloseBtn = document.getElementById('achCloseBtn');
+ const achToast = document.getElementById('achToast');
+ const achToastTitle = document.getElementById('achToastTitle');
+ const achToastDesc = document.getElementById('achToastDesc');
+ const statsOverlay = document.getElementById('statsOverlay');
+ const extStatsGrid = document.getElementById('extStatsGrid');
+ const statsCloseBtn = document.getElementById('statsCloseBtn');
+ const winExtStatsBtn = document.getElementById('winExtStatsBtn');
+ const loseExtStatsBtn = document.getElementById('loseExtStatsBtn');
+ const winAchBtn = document.getElementById('winAchBtn');
+ const loseAchBtn = document.getElementById('loseAchBtn');
+
+ let width = 360;
+ let height = 420;
+ let currentDpr = 1;
+ let lastTime = 0;
+ let bannerTimeout = null;
+ let rabbiTimeout = null;
+ let diagTimeout = null;
+ let achTimeout = null;
+ let lastExtStatsHtml = '';
+ let achUnlockedCount = 0;
+
+ const state = {
+ running: true,
+ ended: false,
+ victorySequence: false,
+ victoryTimer: 0,
+ lossSequence: false,
+ lossTimer: 0,
+ elapsedSec: 0,
+ gelt: CONFIG.START_GELT,
+ pot: CONFIG.START_POT,
+ peakPot: CONFIG.START_POT,
+ donutsSunkRun: 0,
+ miraclesRun: 0,
+ spinsRun: 0,
+ glassShattersRun: 0,
+ usedTypes: { plastic: false, brass: false, glass: false, oil: false },
+ typeCounts: { plastic: 0, brass: 0, glass: 0, oil: 0 },
+ geltFromPot: 0,
+ geltFromCombo: 0,
+ geltFromOil: 0,
+ topUpsRun: 0,
+ burningBrightsRun: 0,
+ shinHitsRun: 0,
+ stampedesRun: 0,
+ wellHitsRun: 0,
+ bellRingsRun: 0,
+ relightsRun: 0,
+ shinLandRun: 0,
+ shinPocketRun: 0,
+ donutDrainRun: 0,
+ comboPairsRun: 0,
+ comboStreaksRun: 0,
+ pendingAchIds: [],
+ newAchRun: [],
+ selectedType: 'plastic',
+ launchCd: 0,
+ bellMultTimer: 0,
+ bellCd: 0,
+ burningBrightTimer: 0,
+ burningBrightCd: 0,
+ fireworkTimer: 0,
+ fireworkBurstCd: 0,
+ layoutIdx: 0,
+ layoutShiftTimer: 44,
+ donutSpawnTimer: 12,
+ combo: [],
+ candles: [],
+ dreidels: [],
+ donuts: [],
+ oilSlicks: [],
+ jellyTrails: [],
+ particles: [],
+ shockwaves: [],
+ droplets: [],
+ floaters: [],
+ elephants: [],
+ maccabees: [],
+ pockets: [],
+ bumpers: [],
+ bell: { x: 180, y: 90, r: 18 },
+ oilWell: { x: 180, y: 200, r: 20, pulse: 0, level: 100 },
+ pegs: [],
+ rails: [],
+ aim: { active: false, sx: 0, sy: 0, cx: 0, cy: 0 }
+ };
+
+ function resizeCanvas() {
+ const cw = Math.max(1, Math.round(canvas.clientWidth));
+ const ch = Math.max(1, Math.round(canvas.clientHeight));
+ const dpr = Math.min(window.devicePixelRatio || 1, 2);
+ if (cw === width && ch === height && dpr === currentDpr && canvas.width === Math.round(cw * dpr) && canvas.height === Math.round(ch * dpr)) {
+ return;
+ }
+ width = cw;
+ height = ch;
+ currentDpr = dpr;
+ canvas.width = Math.round(width * dpr);
+ canvas.height = Math.round(height * dpr);
+ ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+ rebuildStaticGeometry();
+ // Keep live entities inside bounds if viewport shrinks mid-run
+ for (let i = 0; i < state.dreidels.length; i++) {
+ const d = state.dreidels[i];
+ d.x = Math.max(d.r + 4, Math.min(width - d.r - 4, d.x));
+ d.y = Math.max(d.r + 4, Math.min(height - d.r - 4, d.y));
+ }
+ for (let i = 0; i < state.donuts.length; i++) {
+ const dn = state.donuts[i];
+ dn.x = Math.max(dn.r + 4, Math.min(width - dn.r - 4, dn.x));
+ dn.y = Math.max(dn.r + 4, Math.min(height - dn.r - 4, dn.y));
+ }
+ }
+
+ function rebuildStaticGeometry() {
+ const pr = 21;
+ state.pockets = [
+ { x: pr + 2, y: pr + 2, r: pr },
+ { x: width - pr - 2, y: pr + 2, r: pr },
+ { x: pr + 2, y: height - pr - 2, r: pr },
+ { x: width - pr - 2, y: height - pr - 2, r: pr }
+ ];
+ state.rails = [
+ { x1: 18, y1: height * 0.72, x2: width * 0.24, y2: height * 0.84 },
+ { x1: width - 18, y1: height * 0.72, x2: width * 0.76, y2: height * 0.84 }
+ ];
+ snapLayout(state.layoutIdx);
+ }
+
+ function snapLayout(idx) {
+ const lay = CONFIG.LAYOUTS[idx % CONFIG.LAYOUTS.length];
+ state.bumpers = lay.bumpers.map((b) => ({
+ x: b.x * width,
+ y: b.y * height,
+ r: 19,
+ flash: 0,
+ cd: 0
+ }));
+ state.bell.x = lay.bell.x * width;
+ state.bell.y = lay.bell.y * height;
+ state.oilWell.x = lay.oilWell.x * width;
+ state.oilWell.y = lay.oilWell.y * height;
+ state.pegs = lay.pegs.map((p) => ({
+ x: p.x * width,
+ y: p.y * height,
+ r: 7
+ }));
+ }
+
+ function addFloater(x, y, text, color) {
+ const clampedX = Math.max(36, Math.min(Math.max(36, width - 36), x));
+ state.floaters.push({ x: clampedX, y, text, color: color || '#fff', life: 1.05, maxLife: 1.05 });
+ }
+
+ function addShockwave(x, y, maxR, color) {
+ state.shockwaves.push({ x, y, r: 8, maxR, alpha: 0.9, color });
+ }
+
+ function addParticles(x, y, count, color, pixel, speed) {
+ for (let i = 0; i < count; i++) {
+ const a = Math.random() * Math.PI * 2;
+ const sp = (speed || 110) * (0.4 + Math.random() * 0.9);
+ state.particles.push({
+ x, y,
+ vx: Math.cos(a) * sp,
+ vy: Math.sin(a) * sp,
+ life: 0.35 + Math.random() * 0.4,
+ maxLife: 0.75,
+ size: pixel ? 4 + Math.floor(Math.random() * 4) : 2.5 + Math.random() * 2,
+ color,
+ pixel: !!pixel
+ });
+ }
+ }
+
+ function showBanner(text, cls, durationMs) {
+ eventBanner.textContent = text;
+ eventBanner.className = 'event-banner show ' + (cls || '');
+ clearTimeout(bannerTimeout);
+ bannerTimeout = setTimeout(() => {
+ eventBanner.classList.remove('show');
+ }, durationMs || 1900);
+ }
+
+ function showRabbiToast(msg, sub) {
+ rabbiToastMsg.textContent = msg;
+ rabbiToastSub.textContent = sub;
+ rabbiToast.classList.add('show');
+ clearTimeout(rabbiTimeout);
+ rabbiTimeout = setTimeout(() => rabbiToast.classList.remove('show'), 3200);
+ }
+
+ function triggerFireworks(bannerText, isRainbow) {
+ state.fireworkTimer = Math.max(state.fireworkTimer, 2.5);
+ state.fireworkBurstCd = 0;
+ if (bannerText) {
+ showBanner(bannerText, isRainbow ? 'rainbow' : '', 2400);
+ }
+ }
+
+ function triggerMaccabeeCharge() {
+ AudioEngine.playMaccabeeCharge();
+ state.maccabees = [];
+ for (let i = 0; i < 5; i++) {
+ state.maccabees.push({
+ x: width + 40 + i * 55,
+ y: height * (0.16 + i * 0.17),
+ vx: -310 - Math.random() * 40,
+ phase: i * 1.3
+ });
+ }
+ }
+
+ function getUnlockedAchCount(achMap) {
+ return CONFIG.ACHIEVEMENTS.reduce((n, a) => n + (achMap && achMap[a.id] ? 1 : 0), 0);
+ }
+
+ function updateAchBtn() {
+ if (!achBtn) return;
+ const rec = SafeStorage.load();
+ achUnlockedCount = getUnlockedAchCount(rec.achievements);
+ achBtn.textContent = 'ACH ' + achUnlockedCount + '/' + CONFIG.ACHIEVEMENTS.length;
+ }
+
+ function renderAchModal() {
+ if (!achList) return;
+ const unlocked = SafeStorage.load().achievements;
+ const count = getUnlockedAchCount(unlocked);
+ achUnlockedCount = count;
+ PixelSprites.drawAchMenorah(
+ document.getElementById('achMenorahCanvas'),
+ count,
+ performance.now() / 1000
+ );
+ achList.innerHTML = CONFIG.ACHIEVEMENTS.map((a) => {
+ const isDone = !!unlocked[a.id];
+ return (
+ '<div class="ach-item' + (isDone ? ' unlocked' : '') + '">' +
+ '<div>' +
+ '<div class="ach-name">' + a.name + '</div>' +
+ '<div class="ach-desc">' + a.desc + '</div>' +
+ '</div>' +
+ '<span class="ach-badge">' + (isDone ? 'UNLOCKED' : 'LOCKED') + '</span>' +
+ '</div>'
+ );
+ }).join('');
+ }
+
+ function unlockAchievement(id) {
+ const rec = SafeStorage.load();
+ if (rec.achievements[id] || state.pendingAchIds.indexOf(id) !== -1) return;
+ const ach = CONFIG.ACHIEVEMENTS.find((a) => a.id === id);
+ if (!ach) return;
+ state.pendingAchIds.push(id);
+ state.newAchRun.push(ach.name);
+ AudioEngine.playAchUnlock();
+ if (achToast && achToastTitle && achToastDesc) {
+ achToastTitle.textContent = ach.name;
+ achToastDesc.textContent = ach.desc + ' (Win to bank!)';
+ achToast.classList.add('show');
+ clearTimeout(achTimeout);
+ achTimeout = setTimeout(() => achToast.classList.remove('show'), 3000);
+ }
+ }
+
+ function recordDonutSunk() {
+ state.donutsSunkRun += 1;
+ if (state.donutsSunkRun >= 10) unlockAchievement('bakery_bouncer');
+ }
+
+ function recordGlassShatter() {
+ state.glassShattersRun += 1;
+ if (state.glassShattersRun >= 150) unlockAchievement('glass_ceiling');
+ }
+
+ function getLitCount() {
+ let n = 0;
+ for (let i = 0; i < state.candles.length; i++) if (state.candles[i].lit) n++;
+ return n;
+ }
+
+ function getCandleComboMult() {
+ const lit = Math.max(1, getLitCount());
+ return 1 + (lit - 1) * 0.25;
+ }
+
+ function getPotMultiplier() {
+ let m = getCandleComboMult();
+ if (state.bellMultTimer > 0) m *= 1.5;
+ if (state.burningBrightTimer > 0) m *= 2.0;
+ return m;
+ }
+
+ function updateComboUI() {
+ for (let i = 0; i < 4; i++) {
+ const el = comboSlotsEl[i];
+ const ch = state.combo[i] || '';
+ el.textContent = ch;
+ el.classList.toggle('filled', !!ch);
+ }
+ }
+
+ function pushComboLetter(letter, x, y) {
+ const cm = getCandleComboMult();
+ state.combo.push(letter);
+ if (state.combo.length > 4) state.combo.shift();
+ updateComboUI();
+
+ if (state.combo.length === 4 && new Set(state.combo).size === 4) {
+ const bonus = Math.round(250 * cm);
+ state.gelt += bonus;
+ state.geltFromCombo += bonus;
+ state.miraclesRun += 1;
+ AudioEngine.playCombo(true);
+ triggerMaccabeeCharge();
+ unlockAchievement('miracle_worker');
+ addFloater(x, y - 16, 'MACCABEE MIRACLE! +' + bonus + 'G', '#ffe66d');
+ triggerFireworks('MACCABEE MIRACLE! +' + bonus + 'G', true);
+ setTimeout(() => {
+ state.combo.length = 0;
+ updateComboUI();
+ }, 700);
+ return;
+ }
+
+ if (letter === 'ש') {
+ state.combo.length = 0;
+ updateComboUI();
+ return;
+ }
+
+ const str = state.combo.join('');
+ if (str.endsWith('גגג')) {
+ const bonus = Math.round(90 * cm);
+ state.gelt += bonus;
+ state.geltFromCombo += bonus;
+ state.comboStreaksRun += 1;
+ AudioEngine.playCombo(false);
+ addFloater(x, y - 18, 'TRIPLE GIMEL! +' + bonus + 'G', '#ffe66d');
+ state.combo.length = 0;
+ updateComboUI();
+ } else if (str.endsWith('הגה')) {
+ const bonus = Math.round(65 * cm);
+ state.gelt += bonus;
+ state.geltFromCombo += bonus;
+ state.comboStreaksRun += 1;
+ AudioEngine.playCombo(false);
+ addFloater(x, y - 18, 'ה-ג-ה STREAK! +' + bonus + 'G', '#9effb3');
+ state.combo.length = 0;
+ updateComboUI();
+ } else if (str.endsWith('גג')) {
+ const bonus = Math.round(30 * cm);
+ state.gelt += bonus;
+ state.geltFromCombo += bonus;
+ state.comboPairsRun += 1;
+ AudioEngine.playCombo(false);
+ addFloater(x, y - 16, 'ג-ג PAIR! +' + bonus + 'G', '#ffe66d');
+ }
+ }
+
+ function oilGustRandomCandle(amount, x, y) {
+ const litIdx = [];
+ for (let i = 0; i < state.candles.length; i++) {
+ if (state.candles[i].lit) litIdx.push(i);
+ }
+ if (litIdx.length === 0) return;
+
+ const hitIdx = [];
+ for (let k = 0; k < litIdx.length; k++) {
+ if (Math.random() < CONFIG.SHIN_GUST_HIT_PROB) {
+ hitIdx.push(litIdx[k]);
+ }
+ }
+ if (hitIdx.length === 0) {
+ hitIdx.push(litIdx[Math.floor(Math.random() * litIdx.length)]);
+ }
+
+ for (let h = 0; h < hitIdx.length; h++) {
+ const idx = hitIdx[h];
+ state.candles[idx].oil = Math.max(0, state.candles[idx].oil - amount);
+ MenorahUI.shakeCandle(idx);
+ }
+
+ const label = hitIdx.length > 1
+ ? '-' + amount + '% OIL GUST x' + hitIdx.length
+ : '-' + amount + '% OIL GUST';
+ addFloater(x, y - 12, label, '#ff8585');
+ }
+
+ function splashOilToLowest(amount, fromX, fromY) {
+ let target = -1;
+ let minOil = 999;
+ for (let i = 0; i < state.candles.length; i++) {
+ if (state.candles[i].lit && state.candles[i].oil < minOil) {
+ minOil = state.candles[i].oil;
+ target = i;
+ }
+ }
+ if (target === -1) return;
+ const wasFull = state.candles[target].oil >= 99.5;
+ state.candles[target].oil = Math.min(100, state.candles[target].oil + amount);
+ state.droplets.push({
+ x: fromX,
+ y: fromY,
+ tx: ((target + 1) / 10) * width,
+ ty: 4,
+ t: 0
+ });
+ if (wasFull && amount >= 10) {
+ triggerFireworks('OIL OVERFLOW!', false);
+ }
+ }
+
+ function pickWeightedLetter(weights) {
+ const r = Math.random();
+ let acc = 0;
+ for (let i = 0; i < weights.length; i++) {
+ acc += weights[i];
+ if (r <= acc) return CONFIG.LETTERS[i];
+ }
+ return CONFIG.LETTERS[CONFIG.LETTERS.length - 1];
+ }
+
+ function resolveDreidelLand(d) {
+ const letter = d.finalLetter;
+ const isGlassFrag = d.type === 'shard' || d.type === 'fleck';
+ AudioEngine.playLetterLand(letter);
+
+ if (letter === 'ג') {
+ if (d.type === 'fleck') {
+ const payout = Math.round(CONFIG.FLECK_GIMEL_FLAT * getPotMultiplier());
+ state.gelt += payout;
+ state.geltFromCombo += payout;
+ addFloater(d.x, d.y, 'ג FLECK +' + payout + 'G', '#aef0ff');
+ addParticles(d.x, d.y, 8, '#aef0ff', false, 100);
+ pushComboLetter('ג', d.x, d.y);
+ } else {
+ const payout = Math.round(state.pot);
+ state.gelt += payout;
+ state.geltFromPot += payout;
+ state.pot = 0;
+ addFloater(d.x, d.y, 'ג GIMEL! +' + payout + 'G', '#ffe66d');
+ addParticles(d.x, d.y, 12, '#ffe66d', false, 120);
+ pushComboLetter('ג', d.x, d.y);
+ }
+ } else if (letter === 'ה') {
+ if (d.type === 'fleck') {
+ const payout = Math.round(CONFIG.FLECK_HEI_FLAT * getPotMultiplier());
+ state.gelt += payout;
+ state.geltFromCombo += payout;
+ addFloater(d.x, d.y, 'ה FLECK +' + payout + 'G', '#9effd6');
+ addParticles(d.x, d.y, 6, '#9effd6', false, 85);
+ pushComboLetter('ה', d.x, d.y);
+ } else {
+ const payout = Math.round(state.pot * 0.5);
+ state.gelt += payout;
+ state.geltFromPot += payout;
+ state.pot = Math.max(0, state.pot - payout);
+ addFloater(d.x, d.y, 'ה HEI +' + payout + 'G', '#7ee09b');
+ addParticles(d.x, d.y, 8, '#7ee09b', false, 95);
+ pushComboLetter('ה', d.x, d.y);
+ }
+ } else if (letter === 'ש') {
+ if (isGlassFrag) {
+ addFloater(d.x, d.y, 'ש SAFE', '#aef0ff');
+ pushComboLetter('ש', d.x, d.y);
+ } else {
+ state.shinHitsRun += 1;
+ state.shinLandRun += 1;
+ const tax = Math.floor(state.gelt * CONFIG.SHIN_GELT_TAX);
+ state.gelt = Math.max(0, state.gelt - tax);
+ state.pot += tax;
+ oilGustRandomCandle(
+ d.type === 'plastic' ? CONFIG.SHIN_PLASTIC_OIL_GUST : CONFIG.SHIN_OIL_GUST,
+ d.x,
+ d.y
+ );
+ MarketSystem.nudgePercent(
+ CONFIG.MARKET_SHIN_LAND_DIP_PCT,
+ 'SHIN PANIC SELLOFF',
+ 'pulse-dip',
+ state.gelt
+ );
+ addFloater(d.x, d.y, 'ש SHIN -' + tax + 'G', '#ff6b6b');
+ pushComboLetter('ש', d.x, d.y);
+ }
+ } else {
+ addFloater(d.x, d.y, 'נ NUN', '#b8c4d4');
+ pushComboLetter('נ', d.x, d.y);
+ }
+ }
+
+ function findClearDonutSpawn() {
+ const r = CONFIG.DONUT_RADIUS;
+ const minX = r + 32;
+ const maxX = Math.max(minX + 10, width - r - 32);
+
+ const diagVisible = diagnosisToast && !diagnosisToast.classList.contains('hidden');
+ const diagH = diagVisible ? (diagnosisToast.offsetHeight || 74) : 0;
+ let minY = diagVisible ? Math.max(r + 28, diagH + 18 + r) : (r + 28);
+
+ let maxY = Math.min(height - r - 28, height - 76 - r);
+
+ if (maxY < minY + 10) {
+ minY = Math.max(r + 16, Math.min(minY, height * 0.35));
+ maxY = Math.max(minY + 10, height - r - 16);
+ }
+
+ const obstacles = [
+ ...state.bumpers.map((b) => ({ x: b.x, y: b.y, minDist: b.r + r + 14 })),
+ { x: state.bell.x, y: state.bell.y, minDist: state.bell.r + r + 14 },
+ { x: state.oilWell.x, y: state.oilWell.y, minDist: state.oilWell.r + r + 10 },
+ ...state.pegs.map((p) => ({ x: p.x, y: p.y, minDist: p.r + r + 10 })),
+ ...state.pockets.map((p) => ({ x: p.x, y: p.y, minDist: p.r + r + 26 })),
+ ...state.donuts.map((dn) => ({ x: dn.x, y: dn.y, minDist: dn.r + r + 12 }))
+ ];
+
+ let best = { x: (minX + maxX) * 0.5, y: (minY + maxY) * 0.5 };
+ let bestClearance = -Infinity;
+
+ for (let attempt = 0; attempt < 40; attempt++) {
+ const cx = minX + Math.random() * (maxX - minX);
+ const cy = minY + Math.random() * (maxY - minY);
+ let minClearance = Infinity;
+
+ for (let i = 0; i < obstacles.length; i++) {
+ const ob = obstacles[i];
+ const clearance = Math.hypot(cx - ob.x, cy - ob.y) - ob.minDist;
+ if (clearance < minClearance) minClearance = clearance;
+ }
+
+ if (minClearance >= 0) {
+ return { x: cx, y: cy };
+ }
+ if (minClearance > bestClearance) {
+ bestClearance = minClearance;
+ best = { x: cx, y: cy };
+ }
+ }
+
+ return best;
+ }
+
+ function spawnDonut() {
+ if (state.ended) return;
+ const pos = findClearDonutSpawn();
+ state.donuts.push({
+ x: pos.x,
+ y: pos.y,
+ vx: (Math.random() - 0.5) * 38,
+ vy: (Math.random() - 0.5) * 38,
+ r: CONFIG.DONUT_RADIUS,
+ mass: 3.6,
+ age: 0,
+ siphonTimer: 0,
+ jellyTimer: 0
+ });
+ AudioEngine.playDonutDrop();
+ showRabbiToast(
+ 'Uh oh! My sufganiyah!',
+ 'Sink it! Drains 20% Pot (min 15G) / 1.75s'
+ );
+ if (state.donuts.length >= CONFIG.DONUT_MAX_COUNT) {
+ triggerElephantStampede();
+ }
+ }
+
+ function triggerElephantStampede() {
+ state.stampedesRun += 1;
+ AudioEngine.playWarHornStampede();
+ showBanner('THE GREEKS SMELL SUFGANIYOT! GELT & POT WIPED!', 'danger', 2600);
+ state.pot = 0;
+ state.gelt = 0;
+ state.dreidels.length = 0;
+ state.donuts.length = 0;
+ state.elephants = [];
+ for (let i = 0; i < 4; i++) {
+ state.elephants.push({
+ x: -60 - i * 85,
+ y: height * (0.22 + i * 0.19),
+ vx: 290 + Math.random() * 40,
+ phase: i * 1.4
+ });
+ }
+ }
+
+ function handleCandleClick(idx) {
+ if (state.ended || state.victorySequence || state.lossSequence) return;
+ AudioEngine.init();
+ const c = state.candles[idx];
+ if (!c.lit) {
+ const cost = CONFIG.CANDLE_COSTS[idx];
+ if (state.gelt < cost) {
+ addFloater(width * 0.5, 45, 'Need ' + cost + 'G', '#ff8585');
+ return;
+ }
+ state.gelt = Math.max(0, state.gelt - cost);
+ c.lit = true;
+ c.oil = 100;
+ AudioEngine.playCandleLight();
+ if (!c.everLit) {
+ c.everLit = true;
+ triggerFireworks('CANDLE LIT!', false);
+ } else {
+ state.relightsRun += 1;
+ }
+
+ if (getLitCount() >= 8) {
+ state.victorySequence = true;
+ state.victoryTimer = 1.55;
+ triggerMaccabeeCharge();
+ triggerFireworks('ALL 8 CANDLES LIT! MACCABEE VICTORY!', true);
+ return;
+ }
+
+ MarketSystem.nudgePercent(
+ CONFIG.MARKET_CANDLE_PUMP_PCT,
+ 'TEMPLE DEMAND SPIKE!',
+ 'pulse-buy',
+ state.gelt
+ );
+ } else {
+ if (state.gelt < CONFIG.TOPUP_COST) {
+ addFloater(width * 0.5, 45, 'Need 20G to Top-Up', '#ff8585');
+ return;
+ }
+ if (c.oil >= 99.5) return;
+ state.gelt = Math.max(0, state.gelt - CONFIG.TOPUP_COST);
+ state.topUpsRun += 1;
+ c.oil = Math.min(100, c.oil + 35);
+ AudioEngine.playTopUp();
+ }
+ }
+
+ function snapClearSpawn(x, y, radius) {
+ let sx = Math.max(radius + 14, Math.min(width - radius - 14, x));
+ let sy = Math.max(radius + 14, Math.min(height - radius - 14, y));
+
+ const obstacles = [
+ ...state.bumpers.map((b) => ({ x: b.x, y: b.y, r: b.r + radius + 8 })),
+ { x: state.bell.x, y: state.bell.y, r: state.bell.r + radius + 8 },
+ { x: state.oilWell.x, y: state.oilWell.y, r: state.oilWell.r + radius + 8 },
+ ...state.pockets.map((p) => ({ x: p.x, y: p.y, r: p.r + radius + 14 }))
+ ];
+
+ for (let pass = 0; pass < 3; pass++) {
+ for (let i = 0; i < obstacles.length; i++) {
+ const ob = obstacles[i];
+ const dx = sx - ob.x;
+ const dy = sy - ob.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ if (dist < ob.r) {
+ sx = ob.x + (dx / dist) * ob.r;
+ sy = ob.y + (dy / dist) * ob.r;
+ }
+ }
+ sx = Math.max(radius + 14, Math.min(width - radius - 14, sx));
+ sy = Math.max(radius + 14, Math.min(height - radius - 14, sy));
+ }
+ return { x: sx, y: sy };
+ }
+
+ function launchDreidel(sx, sy, vx, vy) {
+ if (state.ended || state.victorySequence || state.lossSequence || state.launchCd > 0) return;
+ let spec = CONFIG.DREIDELS[state.selectedType];
+ if (state.gelt < spec.cost) {
+ state.selectedType = 'plastic';
+ spec = CONFIG.DREIDELS.plastic;
+ addFloater(sx, sy - 14, 'AUTO PLASTIC', '#8ec2ff');
+ }
+ state.gelt = Math.max(0, state.gelt - spec.cost);
+ state.launchCd = CONFIG.LAUNCH_COOLDOWN;
+ state.usedTypes[state.selectedType] = true;
+ state.typeCounts[state.selectedType] += 1;
+ state.spinsRun += 1;
+ const lifetimeSpins = SafeStorage.load().totalSpins + state.spinsRun;
+ if (lifetimeSpins >= 500) unlockAchievement('spin_doctor');
+ if (lifetimeSpins >= 1000) unlockAchievement('perpetual_motion');
+
+ diagnosisToast.classList.add('hidden');
+
+ const totalLife = spec.spinLife;
+ const wobbleDur = Math.max(1.3, Math.min(1.8, totalLife * 0.28));
+
+ state.dreidels.push({
+ type: state.selectedType,
+ x: sx,
+ y: sy,
+ vx,
+ vy,
+ r: spec.radius,
+ mass: spec.mass,
+ angle: Math.random() * Math.PI * 2,
+ spinVel: 18 + Math.random() * 6,
+ life: totalLife,
+ maxLife: totalLife,
+ wobbleDur: wobbleDur,
+ isWobbling: false,
+ wobbleProgress: 0,
+ wobblePhase: 0,
+ letterTimer: 0,
+ letterIdx: Math.floor(Math.random() * 4),
+ displayLetter: 'נ',
+ finalLetter: pickWeightedLetter(spec.weights),
+ slickTimer: 0
+ });
+ AudioEngine.playLaunch(spec.mass > 1.8);
+ }
+
+ function resolveSegmentCollision(body, rl) {
+ const vx = rl.x2 - rl.x1;
+ const vy = rl.y2 - rl.y1;
+ const len2 = vx * vx + vy * vy || 1;
+ const t = Math.max(0, Math.min(1, ((body.x - rl.x1) * vx + (body.y - rl.y1) * vy) / len2));
+ const cx = rl.x1 + t * vx;
+ const cy = rl.y1 + t * vy;
+ const dx = body.x - cx;
+ const dy = body.y - cy;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ const minD = body.r + 4;
+ if (dist < minD) {
+ const nx = dx / dist;
+ const ny = dy / dist;
+ body.x = cx + nx * minD;
+ body.y = cy + ny * minD;
+ const dot = body.vx * nx + body.vy * ny;
+ if (dot < 0) {
+ body.vx -= 2.15 * dot * nx;
+ body.vy -= 2.15 * dot * ny;
+ AudioEngine.playBumper();
+ }
+ }
+ }
+
+ function step(dt) {
+ if (state.ended) return;
+
+ if (state.victorySequence) {
+ state.victoryTimer -= dt;
+ if (state.fireworkTimer > 0) {
+ state.fireworkTimer -= dt;
+ state.fireworkBurstCd -= dt;
+ if (state.fireworkBurstCd <= 0) {
+ state.fireworkBurstCd = 0.24;
+ const fx = width * (0.15 + Math.random() * 0.7);
+ const fy = height * (0.15 + Math.random() * 0.65);
+ const cols = ['#ff3b3b', '#ffe600', '#00e676', '#00e5ff', '#ff66ff', '#ffffff'];
+ const col = cols[Math.floor(Math.random() * cols.length)];
+ addParticles(fx, fy, 18, col, true, 165);
+ AudioEngine.playFireworkBurst();
+ }
+ }
+
+ for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+ const sw = state.shockwaves[i];
+ sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 9);
+ sw.alpha -= dt * 2.2;
+ if (sw.alpha <= 0) state.shockwaves.splice(i, 1);
+ }
+
+ for (let i = state.particles.length - 1; i >= 0; i--) {
+ const pt = state.particles[i];
+ pt.x += pt.vx * dt;
+ pt.y += pt.vy * dt;
+ pt.vy += (pt.pixel ? 90 : 0) * dt;
+ pt.life -= dt;
+ if (pt.life <= 0) state.particles.splice(i, 1);
+ }
+
+ for (let i = state.maccabees.length - 1; i >= 0; i--) {
+ const m = state.maccabees[i];
+ m.x += m.vx * dt;
+ m.phase += dt * 18;
+ for (let j = state.donuts.length - 1; j >= 0; j--) {
+ const dn = state.donuts[j];
+ if (Math.hypot(m.x - dn.x, m.y - dn.y) < dn.r + 26) {
+ const bounty = CONFIG.DONUT_SINK_BOUNTY;
+ state.pot += bounty;
+ recordDonutSunk();
+ AudioEngine.playDonutSink();
+ addFloater(dn.x, dn.y - 12, 'SWEPT! +' + bounty + 'G', '#7ee09b');
+ addParticles(dn.x, dn.y, 12, '#5ee389', true, 120);
+ state.donuts.splice(j, 1);
+ }
+ }
+ if (m.x < -70) state.maccabees.splice(i, 1);
+ }
+
+ for (let i = state.elephants.length - 1; i >= 0; i--) {
+ const el = state.elephants[i];
+ el.x += el.vx * dt;
+ el.phase += dt * 16;
+ if (el.x > width + 80) state.elephants.splice(i, 1);
+ }
+
+ for (let i = state.floaters.length - 1; i >= 0; i--) {
+ const fl = state.floaters[i];
+ fl.y -= 28 * dt;
+ fl.life -= dt;
+ if (fl.life <= 0) state.floaters.splice(i, 1);
+ }
+
+ if (state.victoryTimer <= 0) {
+ state.victorySequence = false;
+ finalizeWin();
+ }
+ return;
+ }
+
+ if (state.lossSequence) {
+ state.lossTimer -= dt;
+
+ for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+ const sw = state.shockwaves[i];
+ sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 9);
+ sw.alpha -= dt * 2.2;
+ if (sw.alpha <= 0) state.shockwaves.splice(i, 1);
+ }
+
+ for (let i = state.particles.length - 1; i >= 0; i--) {
+ const pt = state.particles[i];
+ pt.x += pt.vx * dt;
+ pt.y += pt.vy * dt;
+ pt.vy += (pt.pixel ? 90 : 0) * dt;
+ pt.life -= dt;
+ if (pt.life <= 0) state.particles.splice(i, 1);
+ }
+
+ for (let i = state.elephants.length - 1; i >= 0; i--) {
+ const el = state.elephants[i];
+ el.x += el.vx * dt;
+ el.phase += dt * 16;
+ if (el.x > width + 80) state.elephants.splice(i, 1);
+ }
+
+ for (let i = state.floaters.length - 1; i >= 0; i--) {
+ const fl = state.floaters[i];
+ fl.y -= 28 * dt;
+ fl.life -= dt;
+ if (fl.life <= 0) state.floaters.splice(i, 1);
+ }
+
+ if (state.lossTimer <= 0) {
+ state.lossSequence = false;
+ triggerLose();
+ }
+ return;
+ }
+
+ state.elapsedSec += dt;
+
+ if (state.launchCd > 0) state.launchCd = Math.max(0, state.launchCd - dt);
+ if (state.bellMultTimer > 0) {
+ state.bellMultTimer = Math.max(0, state.bellMultTimer - dt);
+ if (state.bellMultTimer === 0) state.bellCd = CONFIG.BELL_COOLDOWN;
+ } else if (state.bellCd > 0) {
+ state.bellCd = Math.max(0, state.bellCd - dt);
+ }
+ if (state.burningBrightTimer > 0) state.burningBrightTimer = Math.max(0, state.burningBrightTimer - dt);
+ if (state.burningBrightCd > 0) state.burningBrightCd = Math.max(0, state.burningBrightCd - dt);
+ if (state.oilWell.pulse > 0) state.oilWell.pulse = Math.max(0, state.oilWell.pulse - dt * 2.2);
+ state.oilWell.level = Math.min(CONFIG.OIL_WELL_MAX, state.oilWell.level + CONFIG.OIL_WELL_REGEN_PER_SEC * dt);
+
+ state.bumpers.forEach((b) => {
+ if (b.flash > 0) b.flash = Math.max(0, b.flash - dt * 5);
+ if (b.cd > 0) b.cd = Math.max(0, b.cd - dt);
+ });
+
+ let litCount = 0;
+ let allHighOil = true;
+ for (let i = 0; i < state.candles.length; i++) {
+ const c = state.candles[i];
+ if (!c.lit) continue;
+ litCount++;
+ if (state.burningBrightTimer <= 0) {
+ const burnMult = CONFIG.CANDLE_BURN_MULTS[i] || 1.0;
+ c.oil -= CONFIG.BASE_OIL_DRAIN * burnMult * dt;
+ }
+ if (c.oil <= 0) {
+ c.oil = 0;
+ c.lit = false;
+ } else if (c.oil < CONFIG.BURNING_BRIGHT_THRESHOLD) {
+ allHighOil = false;
+ }
+ }
+
+ if (litCount === 0) {
+ state.lossSequence = true;
+ state.lossTimer = 1.25;
+ state.aim.active = false;
+ AudioEngine.playWarHornStampede();
+ showBanner('MENORAH EXTINGUISHED! THE GREEKS ADVANCE!', 'danger', 1300);
+ state.elephants = [];
+ for (let i = 0; i < 4; i++) {
+ state.elephants.push({
+ x: -60 - i * 85,
+ y: height * (0.22 + i * 0.19),
+ vx: 310 + Math.random() * 40,
+ phase: i * 1.4
+ });
+ }
+ return;
+ }
+
+ MarketSystem.update(dt, state.donuts.length, state.gelt);
+ if (state.pot > state.peakPot) state.peakPot = Math.round(state.pot);
+ if (state.pot >= 500) unlockAchievement('pot_king');
+
+ if (litCount >= 2 && allHighOil && state.burningBrightCd <= 0 && state.burningBrightTimer <= 0) {
+ state.burningBrightTimer = CONFIG.BURNING_BRIGHT_DURATION;
+ state.burningBrightCd = CONFIG.BURNING_BRIGHT_COOLDOWN;
+ state.burningBrightsRun += 1;
+ AudioEngine.playBurningBright();
+ unlockAchievement('burning_bright');
+ triggerFireworks('BURNING BRIGHT! 2x POT', true);
+ MarketSystem.nudgePercent(
+ CONFIG.MARKET_BB_PUMP_PCT,
+ 'BURNING BRIGHT SURGE!',
+ 'pulse-buy',
+ state.gelt
+ );
+ }
+
+ state.donutSpawnTimer -= dt;
+ if (state.donutSpawnTimer <= 0) {
+ state.donutSpawnTimer = Math.max(11, 18 - litCount * 0.8);
+ spawnDonut();
+ }
+
+ state.layoutShiftTimer -= dt;
+ if (state.layoutShiftTimer <= 0) {
+ state.layoutShiftTimer =
+ CONFIG.LAYOUT_SHIFT_MIN_SEC +
+ Math.random() * (CONFIG.LAYOUT_SHIFT_MAX_SEC - CONFIG.LAYOUT_SHIFT_MIN_SEC);
+ state.layoutIdx =
+ (state.layoutIdx + 1 + Math.floor(Math.random() * (CONFIG.LAYOUTS.length - 1))) %
+ CONFIG.LAYOUTS.length;
+ snapLayout(state.layoutIdx);
+ }
+
+ if (state.fireworkTimer > 0) {
+ state.fireworkTimer -= dt;
+ state.fireworkBurstCd -= dt;
+ if (state.fireworkBurstCd <= 0) {
+ state.fireworkBurstCd = 0.24;
+ const fx = width * (0.15 + Math.random() * 0.7);
+ const fy = height * (0.15 + Math.random() * 0.65);
+ const cols = ['#ff3b3b', '#ffe600', '#00e676', '#00e5ff', '#ff66ff', '#ffffff'];
+ const col = cols[Math.floor(Math.random() * cols.length)];
+ addParticles(fx, fy, 18, col, true, 165);
+ AudioEngine.playFireworkBurst();
+ }
+ }
+
+ for (let i = state.oilSlicks.length - 1; i >= 0; i--) {
+ state.oilSlicks[i].life -= dt;
+ if (state.oilSlicks[i].life <= 0) state.oilSlicks.splice(i, 1);
+ }
+ for (let i = state.jellyTrails.length - 1; i >= 0; i--) {
+ state.jellyTrails[i].life -= dt;
+ if (state.jellyTrails[i].life <= 0) state.jellyTrails.splice(i, 1);
+ }
+
+ for (let i = state.donuts.length - 1; i >= 0; i--) {
+ const dn = state.donuts[i];
+ dn.age += dt;
+ dn.siphonTimer += dt;
+ dn.jellyTimer += dt;
+
+ if (dn.siphonTimer >= CONFIG.DONUT_SIPHON_INTERVAL) {
+ dn.siphonTimer = 0;
+ const drain = Math.min(state.pot, Math.max(CONFIG.DONUT_SIPHON_AMOUNT, Math.round(state.pot * CONFIG.DONUT_SIPHON_PCT)));
+ state.pot = Math.max(0, state.pot - drain);
+ state.donutDrainRun += drain;
+ if (drain > 0) addFloater(dn.x, dn.y - 14, '-' + drain + 'G POT', '#ff7b7b');
+ }
+
+ if (dn.age >= CONFIG.DONUT_MAX_AGE) {
+ triggerElephantStampede();
+ break;
+ }
+ }
+
+ // Helper for Glass -> Shard and Shard -> Fleck splitting (uncapped 1 -> 2 -> 4 cascade)
+ function spawnGlassFragments(parent, nx, ny, childType) {
+ const shatterPot = Math.round(CONFIG.SHATTER_POT_BURST * getPotMultiplier());
+ state.pot += shatterPot;
+ addFloater(parent.x, parent.y - 26, '+' + shatterPot + 'G SHATTER', '#aef0ff');
+ const childSpec = CONFIG.DREIDELS[childType];
+ const isFleck = childType === 'fleck';
+ const tx = -ny;
+ const ty = nx;
+ const baseSpd = Math.hypot(parent.vx, parent.vy);
+ const kick = Math.max(isFleck ? 85 : 95, baseSpd * 0.55);
+ const childLife = isFleck
+ ? Math.max(2.0, Math.min(3.0, parent.life))
+ : Math.max(2.5, Math.min(4.5, parent.life));
+ const spread = isFleck ? 9 : 12;
+ const pad = childSpec.radius + 4;
+ const signs = [1, -1];
+ for (let s = 0; s < signs.length; s++) {
+ const dir = signs[s];
+ state.dreidels.push({
+ type: childType,
+ x: Math.max(pad, Math.min(width - pad, parent.x + tx * spread * dir)),
+ y: Math.max(pad, Math.min(height - pad, parent.y + ty * spread * dir)),
+ vx: parent.vx * 0.5 + tx * kick * dir,
+ vy: parent.vy * 0.5 + ty * kick * dir,
+ r: childSpec.radius,
+ mass: childSpec.mass,
+ angle: Math.random() * Math.PI * 2,
+ spinVel: (isFleck ? 20 : 16 + Math.random() * 6) * dir,
+ life: childLife,
+ maxLife: childSpec.spinLife,
+ wobbleDur: isFleck ? 0.9 : 1.2,
+ graceTimer: CONFIG.SHARD_GRACE_SEC,
+ bumperCd: 0.08,
+ isWobbling: false,
+ wobbleProgress: 0,
+ wobblePhase: 0,
+ letterTimer: 0,
+ letterIdx: Math.floor(Math.random() * 4),
+ displayLetter: 'נ',
+ finalLetter: pickWeightedLetter(childSpec.weights),
+ slickTimer: 0
+ });
+ }
+ }
+
+ // 2x physics sub-stepping for movement, cushions, bumpers, clashes, and sufganiyot
+ const SUBSTEPS = 2;
+ const subDt = dt / SUBSTEPS;
+ const potMult = getPotMultiplier();
+
+ for (let sub = 0; sub < SUBSTEPS; sub++) {
+ // 1) Sufganiyah movement, cushion clamp, and pocket pull/sink
+ for (let i = state.donuts.length - 1; i >= 0; i--) {
+ const dn = state.donuts[i];
+ const dnSpd = Math.hypot(dn.vx, dn.vy);
+ if (dnSpd > CONFIG.DONUT_MAX_SPEED) {
+ const s = CONFIG.DONUT_MAX_SPEED / dnSpd;
+ dn.vx *= s;
+ dn.vy *= s;
+ }
+
+ if (dnSpd > 25 && dn.jellyTimer >= 0.2) {
+ dn.jellyTimer = 0;
+ state.jellyTrails.push({ x: dn.x, y: dn.y, r: 14, life: CONFIG.JELLY_TRAIL_LIFE });
+ }
+
+ dn.x += dn.vx * subDt;
+ dn.y += dn.vy * subDt;
+ dn.vx *= Math.pow(0.32, subDt);
+ dn.vy *= Math.pow(0.32, subDt);
+
+ if (dn.x < dn.r + 4) { dn.x = dn.r + 4; dn.vx = Math.abs(dn.vx) * 0.78; }
+ if (dn.x > width - dn.r - 4) { dn.x = width - dn.r - 4; dn.vx = -Math.abs(dn.vx) * 0.78; }
+ if (dn.y < dn.r + 4) { dn.y = dn.r + 4; dn.vy = Math.abs(dn.vy) * 0.78; }
+ if (dn.y > height - dn.r - 4) { dn.y = height - dn.r - 4; dn.vy = -Math.abs(dn.vy) * 0.78; }
+
+ let sunk = false;
+ for (let p = 0; p < state.pockets.length; p++) {
+ const pk = state.pockets[p];
+ const dx = pk.x - dn.x;
+ const dy = pk.y - dn.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ if (dist < pk.r * 1.45) {
+ const bounty = CONFIG.DONUT_SINK_BOUNTY;
+ state.pot += bounty;
+ recordDonutSunk();
+ AudioEngine.playDonutSink();
+ addFloater(pk.x, pk.y, 'SUFGANIYAH SINK! +' + bounty + 'G', '#7ee09b');
+ addParticles(pk.x, pk.y, 12, '#e84a76', false, 110);
+ state.donuts.splice(i, 1);
+ MarketSystem.nudgePrice(
+ CONFIG.MARKET_DONUT_SINK_PUMP,
+ 'DONUT CLEARED RALLY!',
+ 'pulse-buy',
+ state.gelt
+ );
+ sunk = true;
+ break;
+ } else if (dist < CONFIG.DONUT_POCKET_PULL_RADIUS) {
+ const t = 1 - dist / CONFIG.DONUT_POCKET_PULL_RADIUS;
+ const pull = CONFIG.DONUT_POCKET_PULL_ACCEL * (0.4 + 0.6 * t);
+ dn.vx += (dx / dist) * pull * subDt;
+ dn.vy += (dy / dist) * pull * subDt;
+ }
+ }
+ if (sunk) continue;
+ }
+
+ // 2) Dreidel movement, wobble, rails, pegs, smoothed bumpers, bell, oilWell, Shin pockets
+ for (let i = state.dreidels.length - 1; i >= 0; i--) {
+ const d = state.dreidels[i];
+ const spec = CONFIG.DREIDELS[d.type];
+ d.life -= subDt;
+ if (d.graceTimer && d.graceTimer > 0) {
+ d.graceTimer = Math.max(0, d.graceTimer - subDt);
+ }
+ if (d.bumperCd && d.bumperCd > 0) {
+ d.bumperCd = Math.max(0, d.bumperCd - subDt);
+ }
+
+ if (d.life <= d.wobbleDur) {
+ d.isWobbling = true;
+ d.wobbleProgress = Math.max(0, Math.min(1, 1 - d.life / d.wobbleDur));
+ d.wobblePhase += subDt * (18 - d.wobbleProgress * 6);
+ const interval = 0.065 + d.wobbleProgress * 0.155;
+ d.letterTimer += subDt;
+ if (d.letterTimer >= interval) {
+ d.letterTimer = 0;
+ if (d.life < 0.22) {
+ d.displayLetter = d.finalLetter;
+ } else {
+ d.letterIdx = (d.letterIdx + 1) % 4;
+ d.displayLetter = CONFIG.LETTERS[d.letterIdx];
+ AudioEngine.playWobbleTick();
+ }
+ }
+ }
+
+ if (d.life <= 0) {
+ resolveDreidelLand(d);
+ state.dreidels.splice(i, 1);
+ continue;
+ }
+
+ if (d.type === 'oil') {
+ d.slickTimer += subDt;
+ if (d.slickTimer >= 0.16 && Math.hypot(d.vx, d.vy) > 30) {
+ d.slickTimer = 0;
+ state.oilSlicks.push({ x: d.x, y: d.y, r: 14, life: CONFIG.OIL_SLICK_LIFE });
+ }
+ }
+
+ let speedMod = 1.0;
+ for (let s = 0; s < state.oilSlicks.length; s++) {
+ const sl = state.oilSlicks[s];
+ if (Math.hypot(d.x - sl.x, d.y - sl.y) < sl.r + d.r * 0.5) {
+ speedMod = 1.65;
+ break;
+ }
+ }
+ for (let j = 0; j < state.jellyTrails.length; j++) {
+ const jt = state.jellyTrails[j];
+ if (Math.hypot(d.x - jt.x, d.y - jt.y) < jt.r + d.r * 0.5) {
+ speedMod *= 0.52;
+ break;
+ }
+ }
+
+ d.x += d.vx * speedMod * subDt;
+ d.y += d.vy * speedMod * subDt;
+ d.angle += d.spinVel * subDt;
+ d.vx *= Math.pow(0.68, subDt);
+ d.vy *= Math.pow(0.68, subDt);
+
+ if (d.x < d.r + 4) { d.x = d.r + 4; d.vx = Math.abs(d.vx) * 0.88; }
+ if (d.x > width - d.r - 4) { d.x = width - d.r - 4; d.vx = -Math.abs(d.vx) * 0.88; }
+ if (d.y < d.r + 4) { d.y = d.r + 4; d.vy = Math.abs(d.vy) * 0.88; }
+ if (d.y > height - d.r - 4) { d.y = height - d.r - 4; d.vy = -Math.abs(d.vy) * 0.88; }
+
+ for (let r = 0; r < state.rails.length; r++) {
+ resolveSegmentCollision(d, state.rails[r]);
+ }
+
+ for (let p = 0; p < state.pegs.length; p++) {
+ const pg = state.pegs[p];
+ const dx = d.x - pg.x;
+ const dy = d.y - pg.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ if (dist < d.r + pg.r) {
+ const nx = dx / dist;
+ const ny = dy / dist;
+ d.x = pg.x + nx * (d.r + pg.r);
+ d.y = pg.y + ny * (d.r + pg.r);
+ const dot = d.vx * nx + d.vy * ny;
+ if (dot < 0) {
+ d.vx -= 1.9 * dot * nx;
+ d.vy -= 1.9 * dot * ny;
+ }
+ }
+ }
+
+ let split = false;
+ for (let b = 0; b < state.bumpers.length; b++) {
+ const bm = state.bumpers[b];
+ const dx = d.x - bm.x;
+ const dy = d.y - bm.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ if (dist < d.r + bm.r) {
+ const nx = dx / dist;
+ const ny = dy / dist;
+ const impactSpd = Math.hypot(d.vx, d.vy);
+ d.x = bm.x + nx * (d.r + bm.r + 0.5);
+ d.y = bm.y + ny * (d.r + bm.r + 0.5);
+ const dot = d.vx * nx + d.vy * ny;
+ if (dot < 0) {
+ d.vx -= 1.95 * dot * nx;
+ d.vy -= 1.95 * dot * ny;
+ }
+ const spd = Math.hypot(d.vx, d.vy);
+ const boosted = Math.max(125, spd * 1.08);
+ const inv = spd > 0.001 ? boosted / spd : 0;
+ if (inv > 0) {
+ d.vx *= inv;
+ d.vy *= inv;
+ } else {
+ d.vx = nx * boosted;
+ d.vy = ny * boosted;
+ }
+
+ if (bm.cd <= 0 && (d.bumperCd || 0) <= 0) {
+ bm.cd = 0.08;
+ d.bumperCd = 0.08;
+ bm.flash = 1.0;
+ AudioEngine.playBumper();
+ addShockwave(bm.x, bm.y, 38, 'rgba(247, 220, 122, ALPHA)');
+ addParticles(bm.x + nx * bm.r, bm.y + ny * bm.r, 6, '#f7dc7a', false, 95);
+
+ const feed = spec.potFeed <= 0 ? 0 : (spec.isShard ? 1 : (spec.isLight ? (Math.random() < 0.5 ? 1 : 0) : Math.round(spec.potFeed * potMult)));
+ if (feed > 0) {
+ state.pot += feed;
+ addFloater(bm.x, bm.y - 14, '+' + feed + 'G POT', '#7ee09b');
+ }
+ if (d.type === 'glass' && impactSpd >= CONFIG.GLASS_SHATTER_SPEED) {
+ AudioEngine.playShatter();
+ recordGlassShatter();
+ addParticles(d.x, d.y, 10, '#c4f3ff', false, 120);
+ addFloater(d.x, d.y - 16, 'SPLIT!', '#aef0ff');
+ spawnGlassFragments(d, nx, ny, 'shard');
+ state.dreidels.splice(i, 1);
+ split = true;
+ break;
+ }
+ if (d.type === 'shard' && impactSpd >= CONFIG.GLASS_SHATTER_SPEED) {
+ AudioEngine.playShatter();
+ recordGlassShatter();
+ addParticles(d.x, d.y, 7, '#d6f8ff', false, 105);
+ addFloater(d.x, d.y - 14, 'FLECKS!', '#d6f8ff');
+ spawnGlassFragments(d, nx, ny, 'fleck');
+ state.dreidels.splice(i, 1);
+ split = true;
+ break;
+ }
+ if (d.type === 'oil') {
+ splashOilToLowest(3, bm.x, bm.y);
+ state.oilWell.level = Math.min(CONFIG.OIL_WELL_MAX, state.oilWell.level + 12);
+ MarketSystem.nudgePrice(
+ CONFIG.MARKET_OIL_BUMPER_PUMP,
+ 'OIL-SOAK PUMP!',
+ 'pulse-buy',
+ state.gelt
+ );
+ addFloater(bm.x, bm.y - 26, '$OIL +2.8G! +WELL', '#5ee389');
+ }
+ }
+ }
+ }
+ if (split) continue;
+
+ // Service Bell
+ {
+ const bl = state.bell;
+ const dx = d.x - bl.x;
+ const dy = d.y - bl.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ if (dist < d.r + bl.r) {
+ const nx = dx / dist;
+ const ny = dy / dist;
+ d.x = bl.x + nx * (d.r + bl.r);
+ d.y = bl.y + ny * (d.r + bl.r);
+ d.vx = nx * 200;
+ d.vy = ny * 200;
+ if (spec.isLight && !spec.isShard) {
+ AudioEngine.playPlasticTock();
+ if (d.type !== 'fleck') {
+ addFloater(bl.x, bl.y - 16, 'TOO LIGHT', '#b8c4d4');
+ }
+ } else if (state.bellMultTimer <= 0 && state.bellCd <= 0) {
+ state.bellMultTimer = CONFIG.BELL_DURATION;
+ state.bellRingsRun += 1;
+ AudioEngine.playBell();
+ addShockwave(bl.x, bl.y, 65, 'rgba(255, 240, 150, ALPHA)');
+ addFloater(bl.x, bl.y - 16, 'BELL 1.5x!', '#ffe66d');
+ } else if (state.bellCd > 0) {
+ AudioEngine.playPlasticTock();
+ addFloater(bl.x, bl.y - 16, 'BELL CD', '#b8c4d4');
+ } else {
+ AudioEngine.playPlasticTock();
+ }
+ }
+ }
+
+ // Oil Well
+ {
+ const ow = state.oilWell;
+ const dist = Math.hypot(d.x - ow.x, d.y - ow.y);
+ if (dist < d.r + ow.r && ow.pulse <= 0.15) {
+ if (ow.level >= CONFIG.OIL_WELL_HIT_COST) {
+ ow.level -= CONFIG.OIL_WELL_HIT_COST;
+ ow.pulse = 1.0;
+ state.wellHitsRun += 1;
+ AudioEngine.playOilWell();
+ splashOilToLowest(14, ow.x, ow.y);
+ addFloater(ow.x, ow.y - 14, '+14% OIL', '#ffd659');
+ } else {
+ ow.pulse = 0.65;
+ addFloater(ow.x, ow.y - 14, 'WELL DRY', '#b8c4d4');
+ }
+ }
+ }
+
+ // Shin Pockets (player dreidel)
+ let fell = false;
+ for (let p = 0; p < state.pockets.length; p++) {
+ const pk = state.pockets[p];
+ if (Math.hypot(d.x - pk.x, d.y - pk.y) < pk.r * 0.92) {
+ if (d.type === 'shard' || d.type === 'fleck') {
+ addParticles(pk.x, pk.y, 6, '#c4f3ff', false, 80);
+ state.dreidels.splice(i, 1);
+ fell = true;
+ break;
+ }
+ AudioEngine.playShinPocket();
+ state.shinHitsRun += 1;
+ state.shinPocketRun += 1;
+ const scratch = Math.floor(state.gelt * CONFIG.SHIN_POCKET_GELT_SCRATCH);
+ state.gelt = Math.max(0, state.gelt - scratch);
+ oilGustRandomCandle(CONFIG.SHIN_POCKET_OIL_GUST, pk.x, pk.y);
+ MarketSystem.nudgePercent(
+ CONFIG.MARKET_SHIN_POCKET_DIP_PCT,
+ 'POCKET PANIC DIP',
+ 'pulse-dip',
+ state.gelt
+ );
+ addFloater(pk.x, pk.y + 12, 'SHIN POCKET! -' + scratch + 'G', '#ff6b6b');
+ state.dreidels.splice(i, 1);
+ fell = true;
+ break;
+ }
+ }
+ if (fell) continue;
+ }
+
+ // 3) Dreidel-on-Dreidel Clashes
+ for (let i = state.dreidels.length - 1; i >= 0; i--) {
+ for (let j = i - 1; j >= 0; j--) {
+ const a = state.dreidels[i];
+ const b = state.dreidels[j];
+ if (!a || !b) continue;
+ if (a.type === 'fleck' && b.type === 'fleck') continue;
+ if ((a.graceTimer && a.graceTimer > 0) || (b.graceTimer && b.graceTimer > 0)) continue;
+ const dx = b.x - a.x;
+ const dy = b.y - a.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ if (dist < a.r + b.r) {
+ const nx = dx / dist;
+ const ny = dy / dist;
+ const overlap = a.r + b.r - dist;
+ a.x -= nx * overlap * 0.5;
+ a.y -= ny * overlap * 0.5;
+ b.x += nx * overlap * 0.5;
+ b.y += ny * overlap * 0.5;
+
+ const rvx = b.vx - a.vx;
+ const rvy = b.vy - a.vy;
+ const relSpeed = Math.hypot(rvx, rvy);
+ const velAlong = rvx * nx + rvy * ny;
+ if (velAlong < 0) {
+ const imp = -(1.7 * velAlong) / (1 / a.mass + 1 / b.mass);
+ a.vx -= (imp / a.mass) * nx;
+ a.vy -= (imp / a.mass) * ny;
+ b.vx += (imp / b.mass) * nx;
+ b.vy += (imp / b.mass) * ny;
+ AudioEngine.playClash();
+
+ if (relSpeed > CONFIG.GLASS_SHATTER_SPEED) {
+ if (a.type === 'glass' || a.type === 'shard') {
+ AudioEngine.playShatter();
+ recordGlassShatter();
+ if (b.type === 'brass') {
+ addParticles(a.x, a.y, 14, '#c4f3ff', false, 140);
+ addFloater(a.x, a.y, 'SHATTERED!', '#aef0ff');
+ } else {
+ const nextType = a.type === 'glass' ? 'shard' : 'fleck';
+ addParticles(a.x, a.y, 8, '#c4f3ff', false, 110);
+ addFloater(a.x, a.y, nextType === 'shard' ? 'SPLIT!' : 'FLECKS!', '#aef0ff');
+ spawnGlassFragments(a, nx, ny, nextType);
+ }
+ state.dreidels.splice(i, 1);
+ break;
+ }
+ if (b.type === 'glass' || b.type === 'shard') {
+ AudioEngine.playShatter();
+ recordGlassShatter();
+ if (a.type === 'brass') {
+ addParticles(b.x, b.y, 14, '#c4f3ff', false, 140);
+ addFloater(b.x, b.y, 'SHATTERED!', '#aef0ff');
+ } else {
+ const nextType = b.type === 'glass' ? 'shard' : 'fleck';
+ addParticles(b.x, b.y, 8, '#c4f3ff', false, 110);
+ addFloater(b.x, b.y, nextType === 'shard' ? 'SPLIT!' : 'FLECKS!', '#aef0ff');
+ spawnGlassFragments(b, nx, ny, nextType);
+ }
+ state.dreidels.splice(j, 1);
+ continue;
+ }
+ }
+
+ const sa = CONFIG.DREIDELS[a.type];
+ const sb = CONFIG.DREIDELS[b.type];
+ if (!sa.isLight || !sb.isLight) {
+ const bonus = Math.round(6 * Math.max(sa.clashMult, sb.clashMult) * potMult);
+ if (bonus > 0) {
+ state.pot += bonus;
+ addFloater((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, 'CLASH +' + bonus + 'G', '#ffe66d');
+ }
+ }
+ }
+ }
+ }
+ }
+
+ // 4) Dreidel-vs-Sufganiyah softened impulse collision pass
+ for (let i = 0; i < state.dreidels.length; i++) {
+ const d = state.dreidels[i];
+ for (let j = 0; j < state.donuts.length; j++) {
+ const dn = state.donuts[j];
+ const dx = dn.x - d.x;
+ const dy = dn.y - d.y;
+ const dist = Math.hypot(dx, dy) || 0.001;
+ const minD = d.r + dn.r;
+ if (dist < minD) {
+ const nx = dx / dist;
+ const ny = dy / dist;
+ const overlap = minD - dist;
+ const invMd = 1 / d.mass;
+ const invMn = 1 / dn.mass;
+ const invSum = invMd + invMn;
+ d.x -= nx * overlap * (invMd / invSum);
+ d.y -= ny * overlap * (invMd / invSum);
+ dn.x += nx * overlap * (invMn / invSum);
+ dn.y += ny * overlap * (invMn / invSum);
+
+ const rvx = dn.vx - d.vx;
+ const rvy = dn.vy - d.vy;
+ const velAlong = rvx * nx + rvy * ny;
+ if (velAlong < 0) {
+ const imp = -(1.35 * velAlong) / invSum;
+ d.vx -= (imp * invMd) * nx;
+ d.vy -= (imp * invMd) * ny;
+ dn.vx += (imp * invMn) * nx;
+ dn.vy += (imp * invMn) * ny;
+ AudioEngine.playBumper();
+ addParticles(d.x + nx * d.r, d.y + ny * d.r, 5, '#e84a76', false, 80);
+ }
+ }
+ }
+ }
+
+ // 5) Final wall-clamp pass for all dreidels and sufganiyot
+ for (let i = 0; i < state.dreidels.length; i++) {
+ const d = state.dreidels[i];
+ if (d.x < d.r + 4) { d.x = d.r + 4; d.vx = Math.abs(d.vx) * 0.88; }
+ if (d.x > width - d.r - 4) { d.x = width - d.r - 4; d.vx = -Math.abs(d.vx) * 0.88; }
+ if (d.y < d.r + 4) { d.y = d.r + 4; d.vy = Math.abs(d.vy) * 0.88; }
+ if (d.y > height - d.r - 4) { d.y = height - d.r - 4; d.vy = -Math.abs(d.vy) * 0.88; }
+ }
+ for (let j = 0; j < state.donuts.length; j++) {
+ const dn = state.donuts[j];
+ if (dn.x < dn.r + 4) { dn.x = dn.r + 4; dn.vx = Math.abs(dn.vx) * 0.78; }
+ if (dn.x > width - dn.r - 4) { dn.x = width - dn.r - 4; dn.vx = -Math.abs(dn.vx) * 0.78; }
+ if (dn.y < dn.r + 4) { dn.y = dn.r + 4; dn.vy = Math.abs(dn.vy) * 0.78; }
+ if (dn.y > height - dn.r - 4) { dn.y = height - dn.r - 4; dn.vy = -Math.abs(dn.vy) * 0.78; }
+ }
+ }
+
+ for (let i = state.droplets.length - 1; i >= 0; i--) {
+ const dr = state.droplets[i];
+ dr.t += dt * 2.8;
+ dr.x += (dr.tx - dr.x) * Math.min(1, dt * 6);
+ dr.y += (dr.ty - dr.y) * Math.min(1, dt * 6);
+ if (dr.t >= 1) state.droplets.splice(i, 1);
+ }
+
+ for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+ const sw = state.shockwaves[i];
+ sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 9);
+ sw.alpha -= dt * 2.2;
+ if (sw.alpha <= 0) state.shockwaves.splice(i, 1);
+ }
+
+ for (let i = state.particles.length - 1; i >= 0; i--) {
+ const pt = state.particles[i];
+ pt.x += pt.vx * dt;
+ pt.y += pt.vy * dt;
+ pt.vy += (pt.pixel ? 90 : 0) * dt;
+ pt.life -= dt;
+ if (pt.life <= 0) state.particles.splice(i, 1);
+ }
+
+ for (let i = state.maccabees.length - 1; i >= 0; i--) {
+ const m = state.maccabees[i];
+ m.x += m.vx * dt;
+ m.phase += dt * 18;
+ for (let j = state.donuts.length - 1; j >= 0; j--) {
+ const dn = state.donuts[j];
+ if (Math.hypot(m.x - dn.x, m.y - dn.y) < dn.r + 26) {
+ const bounty = CONFIG.DONUT_SINK_BOUNTY;
+ state.pot += bounty;
+ recordDonutSunk();
+ AudioEngine.playDonutSink();
+ addFloater(dn.x, dn.y - 12, 'SWEPT! +' + bounty + 'G', '#7ee09b');
+ addParticles(dn.x, dn.y, 12, '#5ee389', true, 120);
+ state.donuts.splice(j, 1);
+ MarketSystem.nudgePrice(
+ CONFIG.MARKET_DONUT_SINK_PUMP,
+ 'MACCABEE SWEEP RALLY!',
+ 'pulse-buy',
+ state.gelt
+ );
+ }
+ }
+ if (m.x < -70) state.maccabees.splice(i, 1);
+ }
+
+ for (let i = state.elephants.length - 1; i >= 0; i--) {
+ const el = state.elephants[i];
+ el.x += el.vx * dt;
+ el.phase += dt * 16;
+ if (el.x > width + 80) state.elephants.splice(i, 1);
+ }
+
+ for (let i = state.floaters.length - 1; i >= 0; i--) {
+ const fl = state.floaters[i];
+ fl.y -= 28 * dt;
+ fl.life -= dt;
+ if (fl.life <= 0) state.floaters.splice(i, 1);
+ }
+ }
+
+ function updateHUD() {
+ geltVal.textContent = Math.round(state.gelt) + 'G';
+ potVal.textContent = Math.round(state.pot) + 'G';
+ multVal.textContent = getPotMultiplier().toFixed(1) + 'x';
+ donutVal.textContent = state.donuts.length + '/' + CONFIG.DONUT_MAX_COUNT;
+ donutBadge.classList.toggle('warn', state.donuts.length >= 2);
+ if (comboHintEl) {
+ comboHintEl.textContent = '4 UNIQUE = +' + Math.round(250 * getCandleComboMult()) + 'G';
+ }
+
+ MenorahUI.render(state.candles, state.burningBrightTimer, state.gelt);
+ MarketSystem.syncButtons(state.gelt);
+
+ const cdPct = (state.launchCd / CONFIG.LAUNCH_COOLDOWN) * 100;
+ dreidelBtns.forEach((btn) => {
+ const t = btn.getAttribute('data-type');
+ const spec = CONFIG.DREIDELS[t];
+ btn.classList.toggle('active', t === state.selectedType);
+ btn.classList.toggle('cant-afford', state.gelt < spec.cost);
+ const bar = btn.querySelector('.cd-bar');
+ if (bar) bar.style.width = t === state.selectedType ? cdPct.toFixed(1) + '%' : '0%';
+ });
+ }
+
+ function formatSummaryStatsHtml(netWorth, prevRec, rec, isWin) {
+ const newNW = isWin && netWorth > prevRec.bestNetWorth && netWorth > 0 ? '<span class="new-badge">NEW!</span>' : '';
+ const newFast = isWin && (!prevRec.fastestWinSec || Math.round(state.elapsedSec) < prevRec.fastestWinSec) ? '<span class="new-badge">NEW!</span>' : '';
+ const achRow = isWin && state.newAchRun.length > 0
+ ? '<div class="stat-line full"><span class="stat-k" style="color:#5ee389;">NEW ACHIEVEMENTS</span><span class="stat-v" style="color:#f7dc7a;">' + state.newAchRun.join(', ') + '</span></div>'
+ : '';
+ return (
+ '<div class="stat-line"><span class="stat-k">NET WORTH</span><span class="stat-v">' + netWorth + 'G' + newNW + '</span></div>' +
+ '<div class="stat-line"><span class="stat-k">TIME</span><span class="stat-v">' + Math.round(state.elapsedSec) + 's' + newFast + '</span></div>' +
+ '<div class="stat-line"><span class="stat-k">BEST NW</span><span class="stat-v">' + rec.bestNetWorth + 'G</span></div>' +
+ '<div class="stat-line"><span class="stat-k">CAREER</span><span class="stat-v">' + rec.wins + 'W / ' + rec.runs + 'R</span></div>' +
+ achRow
+ );
+ }
+
+ function formatStatsHtml(netWorth, prevRec, rec, isWin) {
+ const newNW = isWin && netWorth > prevRec.bestNetWorth && netWorth > 0 ? '<span class="new-badge">NEW!</span>' : '';
+ const newFast = isWin && (!prevRec.fastestWinSec || Math.round(state.elapsedSec) < prevRec.fastestWinSec) ? '<span class="new-badge">NEW!</span>' : '';
+ const newPot = isWin && state.peakPot > prevRec.maxPot && state.peakPot > 0 ? '<span class="new-badge">NEW!</span>' : '';
+ const bestTrade = MarketSystem.getBestTradeProfit();
+ const newOil = isWin && bestTrade > prevRec.bestOilTrade && bestTrade > 0 ? '<span class="new-badge">NEW!</span>' : '';
+ const fastest = rec.fastestWinSec ? rec.fastestWinSec + 's' : '--';
+ const achRow = isWin && state.newAchRun.length > 0
+ ? '<div class="stat-line full"><span class="stat-k" style="color:#5ee389;">NEW ACHIEVEMENTS</span><span class="stat-v" style="color:#f7dc7a;">' + state.newAchRun.join(', ') + '</span></div>'
+ : '';
+ const dreidelSplit =
+ state.typeCounts.plastic + ' / ' +
+ state.typeCounts.brass + ' / ' +
+ state.typeCounts.glass + ' / ' +
+ state.typeCounts.oil;
+ const geltSplit =
+ state.geltFromPot + 'G / ' +
+ state.geltFromCombo + 'G / ' +
+ (state.geltFromOil >= 0 ? '+' : '') + state.geltFromOil + 'G';
+ const oilHazards =
+ 'Top:' + state.topUpsRun +
+ ' · BB:' + state.burningBrightsRun +
+ ' · Stmp:' + state.stampedesRun;
+ const boardDiag =
+ state.wellHitsRun + ' · ' + state.bellRingsRun + ' · ' + state.relightsRun;
+ const shinSplit =
+ state.shinLandRun + ' / ' + state.shinPocketRun;
+ const drainCombos =
+ '-' + state.donutDrainRun + 'G · ' + state.comboPairsRun + 'P/' + state.comboStreaksRun + 'S';
+ return (
+ '<div class="stat-line"><span class="stat-k">NET WORTH</span><span class="stat-v">' + netWorth + 'G' + newNW + '</span></div>' +
+ '<div class="stat-line"><span class="stat-k">BEST NW</span><span class="stat-v">' + rec.bestNetWorth + 'G</span></div>' +
+ '<div class="stat-line"><span class="stat-k">TIME</span><span class="stat-v">' + Math.round(state.elapsedSec) + 's</span></div>' +
+ '<div class="stat-line"><span class="stat-k">FASTEST WIN</span><span class="stat-v">' + fastest + newFast + '</span></div>' +
+ '<div class="stat-line"><span class="stat-k">PEAK POT</span><span class="stat-v">' + state.peakPot + 'G' + newPot + '</span></div>' +
+ '<div class="stat-line"><span class="stat-k">MAX POT</span><span class="stat-v">' + rec.maxPot + 'G</span></div>' +
+ '<div class="stat-line"><span class="stat-k">DONUTS SUNK</span><span class="stat-v">' + state.donutsSunkRun + ' (' + rec.totalDonutsSunk + ')</span></div>' +
+ '<div class="stat-line"><span class="stat-k">MIRACLES</span><span class="stat-v">' + state.miraclesRun + ' (' + rec.totalMiracles + ')</span></div>' +
+ '<div class="stat-line"><span class="stat-k">BEST $OIL</span><span class="stat-v">+' + (isWin ? Math.max(bestTrade, rec.bestOilTrade) : rec.bestOilTrade) + 'G' + newOil + '</span></div>' +
+ '<div class="stat-line"><span class="stat-k">SPINS</span><span class="stat-v">' + state.spinsRun + ' (' + rec.totalSpins + ')</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">GLASS SHATTERS</span><span class="stat-v">' + state.glassShattersRun + ' (' + rec.totalGlassShatters + ')</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">DREIDELS (P/B/G/O)</span><span class="stat-v">' + dreidelSplit + '</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">GELT (POT/CMB/$OIL)</span><span class="stat-v">' + geltSplit + '</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">OIL &amp; HAZARDS</span><span class="stat-v">' + oilHazards + '</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">BOARD (WELL/BELL/RLT)</span><span class="stat-v">' + boardDiag + '</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">SHIN (LAND / POCKET)</span><span class="stat-v">' + shinSplit + '</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">DONUT DRAIN / COMBOS</span><span class="stat-v">' + drainCombos + '</span></div>' +
+ '<div class="stat-line full"><span class="stat-k">CAREER RECORD</span><span class="stat-v">' + rec.wins + ' WINS / ' + rec.runs + ' RUNS</span></div>' +
+ achRow
+ );
+ }
+
+ function commitRunRecords(netWorth, isWin) {
+ const prevRec = SafeStorage.load();
+ const rec = Object.assign({}, prevRec, {
+ achievements: Object.assign({}, prevRec.achievements)
+ });
+ if (isWin) {
+ rec.wins += 1;
+ if (!rec.fastestWinSec || state.elapsedSec < rec.fastestWinSec) {
+ rec.fastestWinSec = Math.round(state.elapsedSec);
+ }
+ if (netWorth > rec.bestNetWorth) rec.bestNetWorth = netWorth;
+ if (state.peakPot > rec.maxPot) rec.maxPot = state.peakPot;
+ const bestTrade = MarketSystem.getBestTradeProfit();
+ if (bestTrade > rec.bestOilTrade) rec.bestOilTrade = bestTrade;
+ rec.totalDonutsSunk += state.donutsSunkRun;
+ rec.totalMiracles += state.miraclesRun;
+ rec.totalSpins += state.spinsRun;
+ rec.totalGlassShatters += state.glassShattersRun;
+ for (let i = 0; i < state.pendingAchIds.length; i++) {
+ rec.achievements[state.pendingAchIds[i]] = true;
+ }
+ SafeStorage.save(rec);
+ updateAchBtn();
+ }
+ return { prevRec, rec };
+ }
+
+ function finalizeWin() {
+ state.ended = true;
+ const netWorth = Math.round(state.gelt + MarketSystem.getEquity());
+ unlockAchievement('first_win');
+ if (state.elapsedSec < 150) unlockAchievement('speed_demon');
+ if (netWorth >= 1000) unlockAchievement('high_roller');
+ if (state.relightsRun === 0) unlockAchievement('eternal_flame');
+ if (!state.usedTypes.brass) unlockAchievement('no_brass');
+ if (!state.usedTypes.glass) unlockAchievement('no_glass');
+ if (!state.usedTypes.oil) unlockAchievement('no_oil');
+ const { prevRec, rec } = commitRunRecords(netWorth, true);
+
+ lastExtStatsHtml = formatStatsHtml(netWorth, prevRec, rec, true);
+ winStats.innerHTML = formatSummaryStatsHtml(netWorth, prevRec, rec, true);
+ winOverlay.classList.add('open');
+ AudioEngine.speakVictory();
+ }
+
+ function triggerLose() {
+ state.ended = true;
+ const netWorth = Math.round(state.gelt + MarketSystem.getEquity());
+ state.newAchRun = [];
+ state.pendingAchIds = [];
+ const rec = SafeStorage.load();
+
+ lastExtStatsHtml = formatStatsHtml(netWorth, rec, rec, false);
+ loseStats.innerHTML = formatSummaryStatsHtml(netWorth, rec, rec, false);
+ PixelSprites.drawRabbiLoss(document.getElementById('rabbiLoseCanvas'));
+ loseOverlay.classList.add('open');
+ AudioEngine.playKlezmerLoss();
+ }
+
+ function startNewRun() {
+ const rec = SafeStorage.load();
+ rec.runs += 1;
+ SafeStorage.save(rec);
+
+ state.ended = false;
+ state.victorySequence = false;
+ state.victoryTimer = 0;
+ state.lossSequence = false;
+ state.lossTimer = 0;
+ state.elapsedSec = 0;
+ state.gelt = CONFIG.START_GELT;
+ state.pot = CONFIG.START_POT;
+ state.peakPot = CONFIG.START_POT;
+ state.donutsSunkRun = 0;
+ state.miraclesRun = 0;
+ state.spinsRun = 0;
+ state.glassShattersRun = 0;
+ state.usedTypes = { plastic: false, brass: false, glass: false, oil: false };
+ state.typeCounts = { plastic: 0, brass: 0, glass: 0, oil: 0 };
+ state.geltFromPot = 0;
+ state.geltFromCombo = 0;
+ state.geltFromOil = 0;
+ state.topUpsRun = 0;
+ state.burningBrightsRun = 0;
+ state.shinHitsRun = 0;
+ state.stampedesRun = 0;
+ state.wellHitsRun = 0;
+ state.bellRingsRun = 0;
+ state.relightsRun = 0;
+ state.shinLandRun = 0;
+ state.shinPocketRun = 0;
+ state.donutDrainRun = 0;
+ state.comboPairsRun = 0;
+ state.comboStreaksRun = 0;
+ state.pendingAchIds = [];
+ state.newAchRun = [];
+ state.selectedType = 'plastic';
+ state.launchCd = 0;
+ state.bellMultTimer = 0;
+ state.bellCd = 0;
+ state.burningBrightTimer = 0;
+ state.burningBrightCd = 0;
+ state.oilWell.level = CONFIG.OIL_WELL_MAX;
+ state.oilWell.pulse = 0;
+ state.fireworkTimer = 0;
+ state.layoutIdx = Math.floor(Math.random() * CONFIG.LAYOUTS.length);
+ state.layoutShiftTimer =
+ CONFIG.LAYOUT_SHIFT_MIN_SEC +
+ Math.random() * (CONFIG.LAYOUT_SHIFT_MAX_SEC - CONFIG.LAYOUT_SHIFT_MIN_SEC);
+ state.donutSpawnTimer = 12;
+ state.combo = [];
+ state.dreidels = [];
+ state.donuts = [];
+ state.oilSlicks = [];
+ state.jellyTrails = [];
+ state.particles = [];
+ state.shockwaves = [];
+ state.droplets = [];
+ state.floaters = [];
+ state.elephants = [];
+ state.maccabees = [];
+ state.aim.active = false;
+
+ state.candles = [];
+ for (let i = 0; i < 8; i++) {
+ state.candles.push({ lit: i === 0, everLit: i === 0, oil: i === 0 ? 100 : 0 });
+ }
+
+ MarketSystem.reset();
+ updateComboUI();
+ snapLayout(state.layoutIdx);
+ winOverlay.classList.remove('open');
+ loseOverlay.classList.remove('open');
+
+ diagRecord.textContent =
+ 'BEST: ' + rec.bestNetWorth + 'G | WINS: ' + rec.wins + ' / RUNS: ' + rec.runs;
+ diagnosisToast.classList.remove('hidden');
+ clearTimeout(diagTimeout);
+ diagTimeout = setTimeout(() => diagnosisToast.classList.add('hidden'), 4500);
+ }
+
+ function bindInputs() {
+ function unlockAudioOnce() {
+ AudioEngine.init();
+ window.removeEventListener('pointerdown', unlockAudioOnce);
+ window.removeEventListener('touchstart', unlockAudioOnce);
+ }
+ window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+ window.addEventListener('touchstart', unlockAudioOnce, { passive: true });
+
+ const muteBtn = document.getElementById('muteBtn');
+ muteBtn.addEventListener('click', function () {
+ AudioEngine.init();
+ const next = !AudioEngine.isMuted();
+ AudioEngine.setMuted(next);
+ muteBtn.textContent = next ? 'SFX: OFF' : 'SFX: ON';
+ });
+
+ if (achBtn) {
+ achBtn.addEventListener('click', function () {
+ AudioEngine.init();
+ renderAchModal();
+ achOverlay.classList.add('open');
+ });
+ }
+ if (achCloseBtn) {
+ achCloseBtn.addEventListener('click', function () {
+ achOverlay.classList.remove('open');
+ });
+ }
+
+ function openExtStats() {
+ AudioEngine.init();
+ if (extStatsGrid) extStatsGrid.innerHTML = lastExtStatsHtml;
+ if (statsOverlay) statsOverlay.classList.add('open');
+ }
+
+ function openAchFromEnd() {
+ AudioEngine.init();
+ renderAchModal();
+ if (achOverlay) achOverlay.classList.add('open');
+ }
+
+ if (winExtStatsBtn) winExtStatsBtn.addEventListener('click', openExtStats);
+ if (loseExtStatsBtn) loseExtStatsBtn.addEventListener('click', openExtStats);
+ if (winAchBtn) winAchBtn.addEventListener('click', openAchFromEnd);
+ if (loseAchBtn) loseAchBtn.addEventListener('click', openAchFromEnd);
+ if (statsCloseBtn) {
+ statsCloseBtn.addEventListener('click', function () {
+ statsOverlay.classList.remove('open');
+ });
+ }
+
+ dreidelBtns.forEach((btn) => {
+ btn.addEventListener('click', function () {
+ AudioEngine.init();
+ state.selectedType = btn.getAttribute('data-type');
+ });
+ });
+
+ function doBuy() {
+ if (state.ended || state.victorySequence || state.lossSequence) return;
+ AudioEngine.init();
+ MarketSystem.buy(state, (msg) => addFloater(width * 0.5, height - 24, msg, '#ff8585'));
+ }
+
+ function doSell() {
+ if (state.ended || state.victorySequence || state.lossSequence) return;
+ AudioEngine.init();
+ MarketSystem.sellAll(
+ state,
+ (profit) => {
+ if (profit >= 100) unlockAchievement('oil_tycoon');
+ triggerFireworks('$OIL PROFIT +' + profit + 'G!', false);
+ },
+ (loss) => {
+ if (loss <= -50) unlockAchievement('buy_high_sell_low');
+ },
+ (profit) => {
+ state.geltFromOil += profit;
+ }
+ );
+ }
+
+ document.getElementById('buyOilBtn').addEventListener('click', doBuy);
+ document.getElementById('sellOilBtn').addEventListener('click', doSell);
+
+ const oilChartEl = document.getElementById('oilChartCanvas');
+ if (oilChartEl) {
+ oilChartEl.addEventListener('click', function (ev) {
+ const rect = oilChartEl.getBoundingClientRect();
+ if (ev.clientX - rect.left < rect.width * 0.5) {
+ doBuy();
+ } else {
+ doSell();
+ }
+ });
+ }
+
+ document.getElementById('winReplayBtn').addEventListener('click', startNewRun);
+ document.getElementById('loseReplayBtn').addEventListener('click', startNewRun);
+
+ function getCanvasPt(ev) {
+ const rect = canvas.getBoundingClientRect();
+ const sx = rect.width > 0 ? width / rect.width : 1;
+ const sy = rect.height > 0 ? height / rect.height : 1;
+ return {
+ x: (ev.clientX - rect.left) * sx,
+ y: (ev.clientY - rect.top) * sy
+ };
+ }
+
+ canvas.addEventListener('pointerdown', function (ev) {
+ if (state.ended || state.victorySequence || state.lossSequence) return;
+ AudioEngine.init();
+ if (canvas.setPointerCapture) canvas.setPointerCapture(ev.pointerId);
+ const pt = getCanvasPt(ev);
+ const spec = CONFIG.DREIDELS[state.selectedType];
+ const safe = snapClearSpawn(pt.x, pt.y, spec.radius);
+ state.aim.active = true;
+ state.aim.sx = safe.x;
+ state.aim.sy = safe.y;
+ state.aim.cx = pt.x;
+ state.aim.cy = pt.y;
+ });
+
+ canvas.addEventListener('pointermove', function (ev) {
+ if (!state.aim.active) return;
+ const pt = getCanvasPt(ev);
+ state.aim.cx = pt.x;
+ state.aim.cy = pt.y;
+ });
+
+ function releaseAim() {
+ if (!state.aim.active) return;
+ const dx = state.aim.sx - state.aim.cx;
+ const dy = state.aim.sy - state.aim.cy;
+ const dist = Math.hypot(dx, dy);
+ state.aim.active = false;
+ if (dist < 10) {
+ launchDreidel(state.aim.sx, state.aim.sy, (Math.random() - 0.5) * 90, -240);
+ } else {
+ const power = Math.min(130, dist) * 4.2;
+ const ang = Math.atan2(dy, dx);
+ launchDreidel(state.aim.sx, state.aim.sy, Math.cos(ang) * power, Math.sin(ang) * power);
+ }
+ }
+
+ canvas.addEventListener('pointerup', releaseAim);
+ canvas.addEventListener('pointercancel', releaseAim);
+ window.addEventListener('resize', resizeCanvas);
+ window.addEventListener('orientationchange', function () {
+ setTimeout(resizeCanvas, 120);
+ });
+ if (window.visualViewport) {
+ window.visualViewport.addEventListener('resize', resizeCanvas);
+ }
+ if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+ const ro = new ResizeObserver(function () {
+ resizeCanvas();
+ });
+ ro.observe(canvas.parentElement);
+ }
+ }
+
+ function loop(ts) {
+ const cw = Math.round(canvas.clientWidth);
+ const ch = Math.round(canvas.clientHeight);
+ const dpr = Math.min(window.devicePixelRatio || 1, 2);
+ if (cw > 0 && ch > 0 && (cw !== width || ch !== height || dpr !== currentDpr)) {
+ resizeCanvas();
+ }
+ if (!lastTime) lastTime = ts;
+ const dt = Math.min(0.05, (ts - lastTime) / 1000);
+ lastTime = ts;
+
+ step(dt);
+ Renderer.draw(ctx, width, height, state);
+ updateHUD();
+
+ if (winOverlay.classList.contains('open')) {
+ PixelSprites.drawRabbiVictory(document.getElementById('rabbiWinCanvas'), ts / 1000);
+ }
+ if (achOverlay && achOverlay.classList.contains('open')) {
+ PixelSprites.drawAchMenorah(
+ document.getElementById('achMenorahCanvas'),
+ getUnlockedAchCount(SafeStorage.load().achievements),
+ ts / 1000
+ );
+ }
+
+ requestAnimationFrame(loop);
+ }
+
+ function boot() {
+ try {
+ if (window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
+ document.documentElement.classList.add('ios-standalone');
+ }
+ MenorahUI.build(handleCandleClick);
+ PixelSprites.drawDocDreidel(document.getElementById('docSpriteCanvas'));
+ PixelSprites.drawRabbiAlert(document.getElementById('rabbiAlertCanvas'));
+ PixelSprites.drawRabbiLoss(document.getElementById('rabbiLoseCanvas'));
+ updateAchBtn();
+ resizeCanvas();
+ bindInputs();
+ startNewRun();
+ requestAnimationFrame(loop);
+ } catch (e) {
+ ErrorLogger.record('Boot error: ' + (e && e.message ? e.message : String(e)));
+ }
+ }
+
+ return { boot };
+ })();
+
+ if (document.readyState === 'loading') {
+ document.addEventListener('DOMContentLoaded', function () {
+ GameEngine.boot();
+ });
+ } else {
+ GameEngine.boot();
+ }
+ })();
+ </script>
+</body>
+</html>
